@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -99,6 +99,27 @@ class SiparisCikti(CamelModel):
 class DurumGirdi(CamelModel):
     # "alindi" yok: taslak → alindi yalnız /onayla ile (fiyat hesabı orada).
     durum: Literal["hazirlaniyor", "hazir", "teslim", "iptal"]
+
+
+# --- Rezervasyon ---
+
+# Sabit dilimler: serbest saat olsaydı "19:00" ile "19:30" çakışma sayılmazdı.
+SaatDilimi = Literal["12:00", "14:00", "17:00", "19:00", "21:00"]
+
+
+class RezervasyonGirdi(CamelModel):
+    masa_id: int
+    tarih: date  # geçmiş tarih denetimi serviste (404'ten sonra, iş kuralı olarak)
+    saat_dilimi: SaatDilimi
+
+
+class RezervasyonCikti(CamelModel):
+    id: int
+    kullanici_id: int
+    masa_id: int
+    tarih: date
+    saat_dilimi: str
+    durum: str
 
 
 # OAuth2 standardı alan adlarını access_token / token_type olarak sabitler; camelCase'e çevrilmez.

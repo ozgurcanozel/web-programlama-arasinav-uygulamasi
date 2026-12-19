@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.veritabani import Base
@@ -42,6 +42,17 @@ class Rezervasyon(Base):
     tarih: Mapped[date]
     saat_dilimi: Mapped[str] = mapped_column(String(5))  # "19:00"
     durum: Mapped[str] = mapped_column(String(10), default="aktif")  # aktif | iptal
+
+    # Kısmi unique index: aynı masa + tarih + dilim için en fazla bir AKTİF satır.
+    # İptal edilenler sayılmaz, böylece iptal edilen dilim yeniden alınabilir.
+    __table_args__ = (
+        Index(
+            "tek_aktif_rezervasyon",
+            "masa_id", "tarih", "saat_dilimi",
+            unique=True,
+            sqlite_where=text("durum = 'aktif'"),
+        ),
+    )
 
 
 class Siparis(Base):
