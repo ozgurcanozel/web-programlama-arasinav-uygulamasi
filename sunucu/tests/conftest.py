@@ -9,7 +9,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.guvenlik import token_olustur
 from app.main import app
+from app.modeller import Kullanici
 from app.veritabani import Base, get_db
 
 
@@ -34,3 +36,21 @@ def istemci(db):
     # "with" kullanılmıyor: lifespan çalışmasın, gerçek restoran.db oluşmasın.
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+def _baslik(db, eposta: str, rol: str) -> dict[str, str]:
+    # bcrypt atlanır (yavaş): bu kullanıcılar /auth/token ile giriş yapmaz, token doğrudan üretilir.
+    kullanici = Kullanici(ad=rol, eposta=eposta, sifre_hash="-", rol=rol)
+    db.add(kullanici)
+    db.commit()
+    return {"Authorization": f"Bearer {token_olustur(kullanici.id)}"}
+
+
+@pytest.fixture
+def musteri_basligi(db):
+    return _baslik(db, "musteri@ornek.com", "musteri")
+
+
+@pytest.fixture
+def personel_basligi(db):
+    return _baslik(db, "personel@ornek.com", "personel")

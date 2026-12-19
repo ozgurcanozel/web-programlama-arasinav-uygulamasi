@@ -31,6 +31,40 @@ class KullaniciCikti(CamelModel):
     rol: str
 
 
+# --- Ürün ---
+
+class UrunGirdi(CamelModel):
+    ad: str = Field(min_length=1, max_length=100)
+    fiyat_kurus: int = Field(gt=0)
+
+
+class UrunGuncelle(CamelModel):
+    # Hepsi opsiyonel: PATCH'te yalnız gönderilen alanlar değişir.
+    ad: str | None = Field(None, min_length=1, max_length=100)
+    fiyat_kurus: int | None = Field(None, gt=0)
+    aktif: bool | None = None
+
+
+class UrunCikti(CamelModel):
+    id: int
+    ad: str
+    fiyat_kurus: int
+    aktif: bool
+
+
+# --- Masa ---
+
+class MasaGirdi(CamelModel):
+    numara: int = Field(gt=0)
+    kapasite: int = Field(ge=1, le=20)
+
+
+class MasaCikti(CamelModel):
+    id: int
+    numara: int
+    kapasite: int
+
+
 # OAuth2 standardı alan adlarını access_token / token_type olarak sabitler; camelCase'e çevrilmez.
 class TokenCikti(BaseModel):
     access_token: str
