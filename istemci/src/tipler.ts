@@ -1,0 +1,53 @@
+// Sunucudaki Pydantic Çıktı şemalarının TypeScript karşılıkları (alan adları camelCase).
+
+export type Rol = 'musteri' | 'personel'
+
+export interface Kullanici {
+  id: number
+  ad: string
+  eposta: string
+  rol: Rol
+}
+
+export interface Urun {
+  id: number
+  ad: string
+  fiyatKurus: number
+  aktif: boolean
+}
+
+export interface Masa {
+  id: number
+  numara: number
+  kapasite: number
+}
+
+export type SiparisDurumu = 'taslak' | 'alindi' | 'hazirlaniyor' | 'hazir' | 'teslim' | 'iptal'
+
+export interface Kalem {
+  id: number
+  urunId: number
+  adet: number
+  birimFiyatKurus: number | null // onaya kadar null
+}
+
+export interface Siparis {
+  id: number
+  kullaniciId: number
+  durum: SiparisDurumu
+  toplamKurus: number | null // onaya kadar null
+  olusturmaZamani: string // JSON'da tarih metin olarak gelir
+  kalemler: Kalem[]
+}
+
+export const SAAT_DILIMLERI = ['12:00', '14:00', '17:00', '19:00', '21:00'] as const
+export type SaatDilimi = (typeof SAAT_DILIMLERI)[number]
+
+export interface Rezervasyon {
+  id: number
+  kullaniciId: number
+  masaId: number
+  tarih: string // "2027-01-05"
+  saatDilimi: SaatDilimi
+  durum: 'aktif' | 'iptal'
+}

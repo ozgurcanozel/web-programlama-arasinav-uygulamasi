@@ -1,0 +1,72 @@
+:root {
+  --ana-renk: #b5452b;
+  --zemin: #faf7f2;
+  --kart: #ffffff;
+  --cizgi: #e6dfd4;
+  --metin: #2b2521;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--metin);
+  background: var(--zemin);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* Flexbox: logo solda, bağlantılar sağda */
+.ust-menu {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  background: var(--ana-renk);
+  color: white;
+}
+
+.ust-menu nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.ust-menu a {
+  color: white;
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.ust-menu a.active {
+  opacity: 1;
+  font-weight: 600;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+/* Grid: ekran genişliğine göre kendiliğinden sütun sayısı */
+.urun-listesi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.kart {
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+}
+
+.hata {
+  color: #a11;
+}
