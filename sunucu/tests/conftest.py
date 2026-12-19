@@ -1,0 +1,36 @@
+import os
+
+# app import edilmeden önce: .env olmayan ortamda (CI) da ayarlar yüklenebilsin.
+os.environ.setdefault("SECRET_KEY", "test-anahtari")
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.main import app
+from app.veritabani import Base, get_db
+
+
+@pytest.fixture
+def db():
+    # StaticPool: tüm bağlantılar aynı bellek içi DB'yi görür; yoksa her bağlantı boş DB açar.
+    test_engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(test_engine)
+    oturum = sessionmaker(bind=test_engine, autoflush=False)()
+    try:
+        yield oturum
+    finally:
+        oturum.close()
+        test_engine.dispose()
+
+
+@pytest.fixture
+def istemci(db):
+    app.dependency_overrides[get_db] = lambda: db
+    # "with" kullanılmıyor: lifespan çalışmasın, gerçek restoran.db oluşmasın.
+    yield TestClient(app)
+    app.dependency_overrides.clear()
