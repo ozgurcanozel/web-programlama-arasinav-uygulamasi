@@ -8,6 +8,7 @@ import { KimlikProvider } from './context/KimlikContext.tsx'
 import Giris from './sayfalar/Giris.tsx'
 import Kayit from './sayfalar/Kayit.tsx'
 import Menu from './sayfalar/Menu.tsx'
+import Mutfak from './sayfalar/Mutfak.tsx'
 import Siparislerim from './sayfalar/Siparislerim.tsx'
 
 const router = createBrowserRouter([
@@ -23,6 +24,14 @@ const router = createBrowserRouter([
         element: (
           <KorumaliRota>
             <Siparislerim />
+          </KorumaliRota>
+        ),
+      },
+      {
+        path: 'mutfak',
+        element: (
+          <KorumaliRota rol="personel">
+            <Mutfak />
           </KorumaliRota>
         ),
       },

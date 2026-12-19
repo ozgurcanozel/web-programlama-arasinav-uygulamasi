@@ -205,3 +205,27 @@ button:disabled {
 .rozet-hazir { background: #d5f5d5; }
 .rozet-teslim { background: #c9ecd9; color: #1d5e3a; }
 .rozet-iptal { background: #f6d3d3; color: #8a1f1f; }
+
+.siparis-karti .dugmeler {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+button.ikincil {
+  background: none;
+  border: 1px solid var(--ana-renk);
+  color: var(--ana-renk);
+}
+
+/* Sayfa başlığı + sağda kontroller */
+.baslik-satiri {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.baslik-satiri h1 {
+  margin-right: auto;
+}

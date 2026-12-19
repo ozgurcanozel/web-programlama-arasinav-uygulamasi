@@ -1,0 +1,49 @@
+import { useCallback, useEffect, useState } from 'react'
+import { istek } from '../api/istemci'
+import type { Siparis } from '../tipler'
+
+// Siparişlerim ve Mutfak aynı listeyi ve aynı "işlem yap, kartı güncelle" mantığını kullanır.
+// Sunucu kime ne döneceğine kendisi karar verir: müşteriye kendi siparişleri, personele hepsi.
+export function useSiparisler() {
+  const [siparisler, setSiparisler] = useState<Siparis[]>([])
+  const [yukleniyor, setYukleniyor] = useState(true)
+  const [hata, setHata] = useState<string | null>(null)
+  const [islemdeki, setIslemdeki] = useState<number | null>(null) // düğmesi kilitli sipariş
+
+  // State yalnız yanıt geldikten sonra güncellenir: efekt içinden çağrılınca gereksiz ek render olmaz.
+  const yenile = useCallback(
+    () =>
+      istek<Siparis[]>('/siparisler')
+        .then((liste) => {
+          setSiparisler(liste)
+          setHata(null)
+        })
+        .catch((e: Error) => setHata(e.message))
+        .finally(() => setYukleniyor(false)),
+    [],
+  )
+
+  useEffect(() => {
+    yenile()
+  }, [yenile])
+
+  async function islem(siparisId: number, yol: string, secenekler: RequestInit) {
+    setIslemdeki(siparisId)
+    setHata(null)
+    try {
+      const guncel = await istek<Siparis>(`/siparisler/${siparisId}${yol}`, secenekler)
+      // Listeyi baştan çekmek yerine yalnız değişen siparişi sunucunun döndürdüğüyle değiştir.
+      setSiparisler((liste) => liste.map((s) => (s.id === guncel.id ? guncel : s)))
+    } catch (e) {
+      setHata((e as Error).message)
+    } finally {
+      setIslemdeki(null)
+    }
+  }
+
+  function durumDegistir(siparisId: number, durum: string) {
+    return islem(siparisId, '/durum', { method: 'PATCH', body: JSON.stringify({ durum }) })
+  }
+
+  return { siparisler, yukleniyor, hata, islemdeki, yenile, islem, durumDegistir }
+}
