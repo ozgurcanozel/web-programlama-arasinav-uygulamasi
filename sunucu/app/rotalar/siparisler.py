@@ -1,0 +1,38 @@
+from fastapi import APIRouter, status
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+from app.bagimliliklar import AktifKullanici, DbOturum
+from app.modeller import Siparis
+from app.semalar import SiparisCikti, SiparisGirdi
+from app.servisler import siparis_servisi
+
+router = APIRouter(prefix="/siparisler", tags=["siparisler"])
+
+
+@router.post("", response_model=SiparisCikti, status_code=status.HTTP_201_CREATED)
+def siparis_olustur(girdi: SiparisGirdi, db: DbOturum, kullanici: AktifKullanici):
+    siparis = siparis_servisi.taslak_olustur(db, girdi, kullanici)
+    return SiparisCikti.model_validate(siparis, from_attributes=True)
+
+
+@router.get("", response_model=list[SiparisCikti])
+def siparisleri_listele(db: DbOturum, kullanici: AktifKullanici):
+    # selectinload: kalemleri tek ek sorguda getirir (her sipariş için ayrı sorgu atılmaz).
+    sorgu = select(Siparis).options(selectinload(Siparis.kalemler)).order_by(Siparis.id.desc())
+    if kullanici.rol != "personel":
+        sorgu = sorgu.where(Siparis.kullanici_id == kullanici.id)
+    return [SiparisCikti.model_validate(s, from_attributes=True) for s in db.scalars(sorgu)]
+
+
+@router.get("/{siparis_id}", response_model=SiparisCikti)
+def siparis_detay(siparis_id: int, db: DbOturum, kullanici: AktifKullanici):
+    siparis = siparis_servisi.siparis_getir(db, siparis_id, kullanici)
+    return SiparisCikti.model_validate(siparis, from_attributes=True)
+
+
+@router.post("/{siparis_id}/onayla", response_model=SiparisCikti)
+def siparis_onayla(siparis_id: int, db: DbOturum, kullanici: AktifKullanici):
+    siparis = siparis_servisi.siparis_getir(db, siparis_id, kullanici)
+    siparis = siparis_servisi.onayla(db, siparis, kullanici)
+    return SiparisCikti.model_validate(siparis, from_attributes=True)

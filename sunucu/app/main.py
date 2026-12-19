@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app import modeller  # noqa: F401  (modeller Base.metadata'ya kaydolsun diye import edilir)
-from app.rotalar import auth, masalar, urunler
+from app.rotalar import auth, masalar, siparisler, urunler
 from app.veritabani import Base, engine
 
 
@@ -17,6 +17,7 @@ app = FastAPI(title="Restoran Sipariş ve Masa Rezervasyonu", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(urunler.router)
 app.include_router(masalar.router)
+app.include_router(siparisler.router)
 
 
 @app.get("/saglik")

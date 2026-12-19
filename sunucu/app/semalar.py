@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
@@ -63,6 +65,34 @@ class MasaCikti(CamelModel):
     id: int
     numara: int
     kapasite: int
+
+
+# --- Sipariş ---
+
+class KalemGirdi(CamelModel):
+    # Fiyat alanı bilinçli olarak YOK: istemci fiyat belirleyemez, gönderirse yok sayılır.
+    urun_id: int
+    adet: int = Field(ge=1, le=50)
+
+
+class SiparisGirdi(CamelModel):
+    kalemler: list[KalemGirdi] = Field(min_length=1)
+
+
+class KalemCikti(CamelModel):
+    id: int
+    urun_id: int
+    adet: int
+    birim_fiyat_kurus: int | None
+
+
+class SiparisCikti(CamelModel):
+    id: int
+    kullanici_id: int
+    durum: str
+    toplam_kurus: int | None
+    olusturma_zamani: datetime
+    kalemler: list[KalemCikti]
 
 
 # OAuth2 standardı alan adlarını access_token / token_type olarak sabitler; camelCase'e çevrilmez.

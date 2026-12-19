@@ -1,0 +1,105 @@
+import pytest
+from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
+
+from app.modeller import Kullanici, Siparis, Urun
+from app.semalar import SiparisGirdi
+from app.servisler import siparis_servisi
+
+
+@pytest.fixture
+def urunler(db):
+    pizza = Urun(ad="Pizza", fiyat_kurus=25000)
+    ayran = Urun(ad="Ayran", fiyat_kurus=3000)
+    pasif = Urun(ad="Eski", fiyat_kurus=1000, aktif=False)
+    db.add_all([pizza, ayran, pasif])
+    db.commit()
+    return pizza, ayran, pasif
+
+
+def taslak(istemci, baslik, urunler):
+    pizza, ayran, _ = urunler
+    govde = {"kalemler": [
+        {"urunId": pizza.id, "adet": 2, "birimFiyatKurus": 1},  # sahte fiyat yok sayılmalı
+        {"urunId": ayran.id, "adet": 3},
+    ]}
+    return istemci.post("/siparisler", json=govde, headers=baslik)
+
+
+def test_taslak_olusur_fiyat_yok(istemci, musteri_basligi, urunler):
+    assert taslak(istemci, {}, urunler).status_code == 401
+    yanit = taslak(istemci, musteri_basligi, urunler)
+    assert yanit.status_code == 201
+    govde = yanit.json()
+    assert govde["durum"] == "taslak"
+    assert govde["toplamKurus"] is None
+    assert all(k["birimFiyatKurus"] is None for k in govde["kalemler"])
+
+
+def test_taslak_gecersiz_urun_422(istemci, musteri_basligi, urunler):
+    pasif = urunler[2]
+    for urun_id in (pasif.id, 999):
+        yanit = istemci.post("/siparisler", json={"kalemler": [{"urunId": urun_id, "adet": 1}]}, headers=musteri_basligi)
+        assert yanit.status_code == 422
+    assert istemci.post("/siparisler", json={"kalemler": []}, headers=musteri_basligi).status_code == 422
+
+
+def test_onay_toplami_sunucu_hesaplar_ve_fiyat_donar(istemci, musteri_basligi, personel_basligi, urunler):
+    siparis_id = taslak(istemci, musteri_basligi, urunler).json()["id"]
+
+    yanit = istemci.post(f"/siparisler/{siparis_id}/onayla", headers=musteri_basligi)
+    assert yanit.status_code == 200
+    assert yanit.json()["durum"] == "alindi"
+    assert yanit.json()["toplamKurus"] == 2 * 25000 + 3 * 3000
+
+    # Onaydan sonra fiyat değişse de eski siparişin toplamı değişmez.
+    istemci.patch(f"/urunler/{urunler[0].id}", json={"fiyatKurus": 99999}, headers=personel_basligi)
+    assert istemci.get(f"/siparisler/{siparis_id}", headers=musteri_basligi).json()["toplamKurus"] == 59000
+
+
+def test_ikinci_onay_409(istemci, musteri_basligi, urunler):
+    siparis_id = taslak(istemci, musteri_basligi, urunler).json()["id"]
+    istemci.post(f"/siparisler/{siparis_id}/onayla", headers=musteri_basligi)
+    assert istemci.post(f"/siparisler/{siparis_id}/onayla", headers=musteri_basligi).status_code == 409
+
+
+def test_onayda_pasiflesen_urun_409(istemci, musteri_basligi, personel_basligi, urunler):
+    siparis_id = taslak(istemci, musteri_basligi, urunler).json()["id"]
+    istemci.patch(f"/urunler/{urunler[1].id}", json={"aktif": False}, headers=personel_basligi)
+    assert istemci.post(f"/siparisler/{siparis_id}/onayla", headers=musteri_basligi).status_code == 409
+
+
+def test_sahiplik_403_ve_yok_404(istemci, musteri_basligi, baska_musteri_basligi, personel_basligi, urunler):
+    siparis_id = taslak(istemci, musteri_basligi, urunler).json()["id"]
+
+    assert istemci.get(f"/siparisler/{siparis_id}", headers=baska_musteri_basligi).status_code == 403
+    assert istemci.post(f"/siparisler/{siparis_id}/onayla", headers=baska_musteri_basligi).status_code == 403
+    assert istemci.get(f"/siparisler/{siparis_id}", headers=personel_basligi).status_code == 200
+    assert istemci.post(f"/siparisler/{siparis_id}/onayla", headers=personel_basligi).status_code == 403
+    assert istemci.get("/siparisler/999", headers=musteri_basligi).status_code == 404
+
+
+def test_liste_musteri_kendi_personel_hepsi(istemci, musteri_basligi, baska_musteri_basligi, personel_basligi, urunler):
+    taslak(istemci, musteri_basligi, urunler)
+    taslak(istemci, baska_musteri_basligi, urunler)
+    assert len(istemci.get("/siparisler", headers=musteri_basligi).json()) == 1
+    assert len(istemci.get("/siparisler", headers=personel_basligi).json()) == 2
+
+
+def test_commit_hatasinda_rollback(db, musteri_basligi, urunler, monkeypatch):
+    kullanici = db.scalar(select(Kullanici).where(Kullanici.rol == "musteri"))
+    girdi = SiparisGirdi(kalemler=[{"urunId": urunler[0].id, "adet": 2}])
+    siparis = siparis_servisi.taslak_olustur(db, girdi, kullanici)
+
+    def bozuk_commit():
+        raise OperationalError("COMMIT", {}, Exception("disk dolu"))
+
+    monkeypatch.setattr(db, "commit", bozuk_commit)
+    with pytest.raises(OperationalError):
+        siparis_servisi.onayla(db, siparis, kullanici)
+
+    # rollback oturumdaki nesneleri sona erdirir; okuma DB'deki gerçek değeri getirir.
+    kayit = db.get(Siparis, siparis.id)
+    assert kayit.durum == "taslak"
+    assert kayit.toplam_kurus is None
+    assert kayit.kalemler[0].birim_fiyat_kurus is None

@@ -52,5 +52,10 @@ def musteri_basligi(db):
 
 
 @pytest.fixture
+def baska_musteri_basligi(db):
+    return _baslik(db, "baska@ornek.com", "musteri")
+
+
+@pytest.fixture
 def personel_basligi(db):
     return _baslik(db, "personel@ornek.com", "personel")
