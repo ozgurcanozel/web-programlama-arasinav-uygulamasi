@@ -9,6 +9,7 @@ import Giris from './sayfalar/Giris.tsx'
 import Kayit from './sayfalar/Kayit.tsx'
 import Menu from './sayfalar/Menu.tsx'
 import Mutfak from './sayfalar/Mutfak.tsx'
+import Rezervasyonlar from './sayfalar/Rezervasyonlar.tsx'
 import Siparislerim from './sayfalar/Siparislerim.tsx'
 
 const router = createBrowserRouter([
@@ -24,6 +25,14 @@ const router = createBrowserRouter([
         element: (
           <KorumaliRota>
             <Siparislerim />
+          </KorumaliRota>
+        ),
+      },
+      {
+        path: 'rezervasyonlar',
+        element: (
+          <KorumaliRota>
+            <Rezervasyonlar />
           </KorumaliRota>
         ),
       },

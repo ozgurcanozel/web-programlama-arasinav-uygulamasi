@@ -229,3 +229,45 @@ button.ikincil {
 .baslik-satiri h1 {
   margin-right: auto;
 }
+
+/* Yan yana form alanları; sığmazsa alt satıra kayar */
+.form-satiri {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+}
+
+.form-satiri label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.tam-satir {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.tablo {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--kart);
+}
+
+.tablo th,
+.tablo td {
+  padding: 0.6rem;
+  border-bottom: 1px solid var(--cizgi);
+  text-align: left;
+}
+
+.tablo tr.soluk {
+  opacity: 0.5;
+}
