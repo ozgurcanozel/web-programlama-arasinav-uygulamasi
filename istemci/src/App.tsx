@@ -17,7 +17,10 @@ export default function App() {
           {kullanici ? (
             <>
               {kullanici.rol === 'personel' ? (
-                <NavLink to="/mutfak">Mutfak</NavLink>
+                <>
+                  <NavLink to="/mutfak">Mutfak</NavLink>
+                  <NavLink to="/yonetim">Yönetim</NavLink>
+                </>
               ) : (
                 <NavLink to="/siparislerim">Siparişlerim</NavLink>
               )}

@@ -14,6 +14,13 @@ def urunleri_listele(db: DbOturum):
     return [UrunCikti.model_validate(u, from_attributes=True) for u in urunler]
 
 
+@router.get("/tumu", response_model=list[UrunCikti])
+def tum_urunler(db: DbOturum, _: Personel):
+    # Yönetim ekranı için: pasifler de gelir, yoksa personel onları yeniden aktif yapamazdı.
+    urunler = db.scalars(select(Urun).order_by(Urun.ad))
+    return [UrunCikti.model_validate(u, from_attributes=True) for u in urunler]
+
+
 @router.post("", response_model=UrunCikti, status_code=status.HTTP_201_CREATED)
 def urun_ekle(girdi: UrunGirdi, db: DbOturum, _: Personel):
     urun = Urun(**girdi.model_dump())

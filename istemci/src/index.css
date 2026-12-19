@@ -271,3 +271,16 @@ button.ikincil {
 .tablo tr.soluk {
   opacity: 0.5;
 }
+
+input.dar {
+  width: 7rem;
+}
+
+.satir-ici {
+  display: flex;
+  gap: 0.4rem;
+}
+
+section + section {
+  margin-top: 2.5rem;
+}

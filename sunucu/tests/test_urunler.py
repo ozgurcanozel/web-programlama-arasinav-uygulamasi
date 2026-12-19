@@ -34,3 +34,14 @@ def test_patch_yalniz_gonderilen_alani_degistirir(istemci, personel_basligi):
 def test_patch_yetki_ve_404(istemci, musteri_basligi, personel_basligi):
     assert istemci.patch("/urunler/99", json={"aktif": False}, headers=musteri_basligi).status_code == 403
     assert istemci.patch("/urunler/99", json={"aktif": False}, headers=personel_basligi).status_code == 404
+
+
+def test_tum_urunler_yalniz_personel_pasifler_dahil(istemci, musteri_basligi, personel_basligi):
+    istemci.post("/urunler", json=PIZZA, headers=personel_basligi)
+    istemci.patch("/urunler/1", json={"aktif": False}, headers=personel_basligi)
+
+    assert istemci.get("/urunler/tumu").status_code == 401
+    assert istemci.get("/urunler/tumu", headers=musteri_basligi).status_code == 403
+    yanit = istemci.get("/urunler/tumu", headers=personel_basligi)
+    assert yanit.status_code == 200
+    assert [(u["ad"], u["aktif"]) for u in yanit.json()] == [("Pizza", False)]

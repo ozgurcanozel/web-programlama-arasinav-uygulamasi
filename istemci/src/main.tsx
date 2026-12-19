@@ -11,6 +11,7 @@ import Menu from './sayfalar/Menu.tsx'
 import Mutfak from './sayfalar/Mutfak.tsx'
 import Rezervasyonlar from './sayfalar/Rezervasyonlar.tsx'
 import Siparislerim from './sayfalar/Siparislerim.tsx'
+import Yonetim from './sayfalar/Yonetim.tsx'
 
 const router = createBrowserRouter([
   {
@@ -41,6 +42,14 @@ const router = createBrowserRouter([
         element: (
           <KorumaliRota rol="personel">
             <Mutfak />
+          </KorumaliRota>
+        ),
+      },
+      {
+        path: 'yonetim',
+        element: (
+          <KorumaliRota rol="personel">
+            <Yonetim />
           </KorumaliRota>
         ),
       },
