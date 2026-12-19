@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
@@ -93,6 +94,11 @@ class SiparisCikti(CamelModel):
     toplam_kurus: int | None
     olusturma_zamani: datetime
     kalemler: list[KalemCikti]
+
+
+class DurumGirdi(CamelModel):
+    # "alindi" yok: taslak → alindi yalnız /onayla ile (fiyat hesabı orada).
+    durum: Literal["hazirlaniyor", "hazir", "teslim", "iptal"]
 
 
 # OAuth2 standardı alan adlarını access_token / token_type olarak sabitler; camelCase'e çevrilmez.

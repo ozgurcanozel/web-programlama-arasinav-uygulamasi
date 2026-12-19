@@ -4,7 +4,7 @@ from sqlalchemy.orm import selectinload
 
 from app.bagimliliklar import AktifKullanici, DbOturum
 from app.modeller import Siparis
-from app.semalar import SiparisCikti, SiparisGirdi
+from app.semalar import DurumGirdi, SiparisCikti, SiparisGirdi
 from app.servisler import siparis_servisi
 
 router = APIRouter(prefix="/siparisler", tags=["siparisler"])
@@ -35,4 +35,11 @@ def siparis_detay(siparis_id: int, db: DbOturum, kullanici: AktifKullanici):
 def siparis_onayla(siparis_id: int, db: DbOturum, kullanici: AktifKullanici):
     siparis = siparis_servisi.siparis_getir(db, siparis_id, kullanici)
     siparis = siparis_servisi.onayla(db, siparis, kullanici)
+    return SiparisCikti.model_validate(siparis, from_attributes=True)
+
+
+@router.patch("/{siparis_id}/durum", response_model=SiparisCikti)
+def siparis_durum(siparis_id: int, girdi: DurumGirdi, db: DbOturum, kullanici: AktifKullanici):
+    siparis = siparis_servisi.siparis_getir(db, siparis_id, kullanici)
+    siparis = siparis_servisi.durum_degistir(db, siparis, girdi.durum, kullanici)
     return SiparisCikti.model_validate(siparis, from_attributes=True)

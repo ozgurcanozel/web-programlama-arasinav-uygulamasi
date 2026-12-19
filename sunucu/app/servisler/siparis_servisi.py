@@ -58,3 +58,28 @@ def onayla(db: Session, siparis: Siparis, kullanici: Kullanici) -> Siparis:
 
     db.refresh(siparis)
     return siparis
+
+
+# Durum makinesi: hangi durumdan hangilerine geçilebilir. Burada olmayan her geçiş 409.
+GECISLER: dict[str, set[str]] = {
+    "alindi": {"hazirlaniyor", "iptal"},
+    "hazirlaniyor": {"hazir"},
+    "hazir": {"teslim"},
+}
+
+
+def durum_degistir(db: Session, siparis: Siparis, yeni_durum: str, kullanici: Kullanici) -> Siparis:
+    # Yetki (403): müşteri yalnız iptal edebilir; sahipliği siparis_getir zaten denetledi.
+    if kullanici.rol != "personel" and yeni_durum != "iptal":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Bu durum değişikliğini yalnız personel yapabilir")
+
+    # İş kuralı (409): geçiş tabloda var mı?
+    if yeni_durum not in GECISLER.get(siparis.durum, set()):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, detail=f"'{siparis.durum}' → '{yeni_durum}' geçişi yapılamaz"
+        )
+
+    siparis.durum = yeni_durum
+    db.commit()
+    db.refresh(siparis)
+    return siparis
