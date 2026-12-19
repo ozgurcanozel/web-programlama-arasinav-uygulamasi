@@ -6,6 +6,8 @@ class Ayarlar(BaseSettings):
 
     secret_key: str
     database_url: str = "sqlite:///./restoran.db"
+    jwt_algoritma: str = "HS256"
+    token_sure_dakika: int = 60
 
 
 ayarlar = Ayarlar()
