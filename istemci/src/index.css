@@ -70,3 +70,56 @@ main {
 .hata {
   color: #a11;
 }
+
+.ust-menu nav span {
+  opacity: 0.9;
+}
+
+/* Menüdeki "Çıkış" düğmesi bağlantı gibi görünsün */
+.bag-dugme {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+  color: white;
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+}
+
+/* Formlar: alt alta dizilmiş alanlar */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-width: 360px;
+  margin: 2rem auto;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+input,
+select {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--cizgi);
+  border-radius: 6px;
+  font: inherit;
+}
+
+button {
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: var(--ana-renk);
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

@@ -1,13 +1,34 @@
 import { NavLink, Outlet } from 'react-router'
+import { useKimlik } from './hooks/useKimlik'
 
 // Ortak yerleşim: üstte menü, altta o anki sayfa (<Outlet />).
 export default function App() {
+  const { kullanici, cikisYap } = useKimlik()
+
   return (
     <>
       <header className="ust-menu">
         <strong>Restoran</strong>
         <nav>
-          <NavLink to="/">Menü</NavLink>
+          {/* end: "/" yalnız tam eşleşmede aktif olsun, her sayfada değil */}
+          <NavLink to="/" end>
+            Menü
+          </NavLink>
+          {kullanici ? (
+            <>
+              <span>
+                {kullanici.ad} ({kullanici.rol})
+              </span>
+              <button className="bag-dugme" onClick={cikisYap}>
+                Çıkış
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/giris">Giriş</NavLink>
+              <NavLink to="/kayit">Kayıt</NavLink>
+            </>
+          )}
         </nav>
       </header>
       <main>
