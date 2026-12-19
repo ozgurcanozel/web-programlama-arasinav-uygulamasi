@@ -33,6 +33,7 @@ def test_taslak_olusur_fiyat_yok(istemci, musteri_basligi, urunler):
     govde = yanit.json()
     assert govde["durum"] == "taslak"
     assert govde["toplamKurus"] is None
+    assert govde["olusturmaZamani"].endswith("Z")  # UTC işaretli; tarayıcı yerel saate doğru çevirir
     assert all(k["birimFiyatKurus"] is None for k in govde["kalemler"])
 
 

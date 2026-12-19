@@ -16,6 +16,7 @@ export default function App() {
           </NavLink>
           {kullanici ? (
             <>
+              <NavLink to="/siparislerim">Siparişlerim</NavLink>
               <span>
                 {kullanici.ad} ({kullanici.rol})
               </span>

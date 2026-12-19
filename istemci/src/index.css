@@ -123,3 +123,85 @@ button:disabled {
   opacity: 0.6;
   cursor: default;
 }
+
+/* Menü + sepet: Grid ile iki sütun, dar ekranda tek sütun */
+.menu-duzen {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .menu-duzen {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kart {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.adet-secici {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.adet-secici button {
+  width: 2rem;
+  padding: 0.2rem 0;
+}
+
+.sepet {
+  position: sticky;
+  top: 1rem;
+  padding: 1rem;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+}
+
+.sepet button {
+  width: 100%;
+}
+
+/* Sipariş kartları */
+.siparis-listesi {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.siparis-karti {
+  padding: 1rem;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+}
+
+.siparis-karti header,
+.siparis-karti footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.rozet {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: #eee;
+}
+
+.rozet-alindi { background: #dbe8ff; }
+.rozet-hazirlaniyor { background: #ffe9c2; }
+.rozet-hazir { background: #d5f5d5; }
+.rozet-teslim { background: #c9ecd9; color: #1d5e3a; }
+.rozet-iptal { background: #f6d3d3; color: #8a1f1f; }

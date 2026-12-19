@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -94,6 +94,12 @@ class SiparisCikti(CamelModel):
     toplam_kurus: int | None
     olusturma_zamani: datetime
     kalemler: list[KalemCikti]
+
+    @field_validator("olusturma_zamani")
+    @classmethod
+    def utc_isaretle(cls, deger: datetime) -> datetime:
+        # SQLite saat dilimini saklamaz; UTC yazdık, UTC olarak işaretle ki tarayıcı yerel saate doğru çevirsin.
+        return deger.replace(tzinfo=timezone.utc) if deger.tzinfo is None else deger
 
 
 class DurumGirdi(CamelModel):
