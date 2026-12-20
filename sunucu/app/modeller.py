@@ -41,6 +41,7 @@ class Rezervasyon(Base):
     masa_id: Mapped[int] = mapped_column(ForeignKey("masa.id"))
     tarih: Mapped[date]
     saat_dilimi: Mapped[str] = mapped_column(String(5))  # "19:00"
+    kisi_sayisi: Mapped[int]
     durum: Mapped[str] = mapped_column(String(10), default="aktif")  # aktif | iptal
 
     # Kısmi unique index: aynı masa + tarih + dilim için en fazla bir AKTİF satır.

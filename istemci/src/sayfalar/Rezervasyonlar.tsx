@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { istek } from '../api/istemci'
+import { ApiHatasi, istek } from '../api/istemci'
 import { useKimlik } from '../hooks/useKimlik'
 import { SAAT_DILIMLERI, type Masa, type Rezervasyon, type SaatDilimi } from '../tipler'
 
@@ -19,47 +19,75 @@ const sirala = (a: Rezervasyon, b: Rezervasyon) =>
 
 export default function Rezervasyonlar() {
   const { kullanici } = useKimlik()
+  const musteri = kullanici?.rol === 'musteri'
+
   const [masalar, setMasalar] = useState<Masa[]>([])
   const [rezervasyonlar, setRezervasyonlar] = useState<Rezervasyon[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
   const [islemdeki, setIslemdeki] = useState<number | null>(null)
+  // Personel listeyi güne göre süzer; müşteri kendi rezervasyonlarının hepsini görür.
+  const [listeTarihi, setListeTarihi] = useState(bugunYerel)
 
-  const [masaId, setMasaId] = useState('')
+  // Arama formu (kontrollü alanlar)
   const [tarih, setTarih] = useState(bugunYerel)
   const [saatDilimi, setSaatDilimi] = useState<SaatDilimi>('19:00')
+  const [kisi, setKisi] = useState('2')
+  // null = henüz aranmadı. Ölçüt değişince yine null: eski sonuçtan başka tarihin masası ayırtılmasın.
+  const [musaitler, setMusaitler] = useState<Masa[] | null>(null)
   const [formHatasi, setFormHatasi] = useState<string | null>(null)
   const [gonderiliyor, setGonderiliyor] = useState(false)
 
-  const musteri = kullanici?.rol === 'musteri'
-
   useEffect(() => {
-    // İki istek paralel gider; ikisi de gelince ekran tek seferde dolar.
-    Promise.all([istek<Masa[]>('/masalar'), istek<Rezervasyon[]>('/rezervasyonlar')])
+    let gecersiz = false // tarih hızlı değişirse eski cevap yenisinin üstüne yazılmasın
+    const yol = musteri ? '/rezervasyonlar' : `/rezervasyonlar?tarih=${listeTarihi}`
+    Promise.all([istek<Masa[]>('/masalar'), istek<Rezervasyon[]>(yol)])
       .then(([masaListesi, rezervasyonListesi]) => {
+        if (gecersiz) return
         setMasalar(masaListesi)
         setRezervasyonlar(rezervasyonListesi)
-        if (masaListesi.length > 0) setMasaId(String(masaListesi[0].id))
       })
-      .catch((e: Error) => setHata(e.message))
+      .catch((e: Error) => !gecersiz && setHata(e.message))
       .finally(() => setYukleniyor(false))
-  }, [])
+    return () => {
+      gecersiz = true
+    }
+  }, [musteri, listeTarihi])
 
   const masaNumarasi = new Map(masalar.map((m) => [m.id, m.numara]))
 
-  async function rezerveEt(e: FormEvent) {
+  async function musaitleriGetir() {
+    const sorgu = new URLSearchParams({ tarih, saatDilimi, kisi })
+    setMusaitler(await istek<Masa[]>(`/masalar/musait?${sorgu}`))
+  }
+
+  async function ara(e: FormEvent) {
     e.preventDefault()
+    setFormHatasi(null)
+    setGonderiliyor(true)
+    try {
+      await musaitleriGetir()
+    } catch (err) {
+      setFormHatasi((err as Error).message) // geçmiş tarih 422
+    } finally {
+      setGonderiliyor(false)
+    }
+  }
+
+  async function ayirt(masaId: number) {
     setFormHatasi(null)
     setGonderiliyor(true)
     try {
       const yeni = await istek<Rezervasyon>('/rezervasyonlar', {
         method: 'POST',
-        body: JSON.stringify({ masaId: Number(masaId), tarih, saatDilimi }),
+        body: JSON.stringify({ masaId, tarih, saatDilimi, kisiSayisi: Number(kisi) }),
       })
       setRezervasyonlar((liste) => [...liste, yeni].sort(sirala))
+      setMusaitler(null)
     } catch (err) {
-      // Çakışma (409) ve geçmiş tarih (422) burada sunucunun mesajıyla görünür.
       setFormHatasi((err as Error).message)
+      // 409: arama ile "Ayırt" arasında masa başkasına gitti; listeyi tazele.
+      if (err instanceof ApiHatasi && err.durumKodu === 409) await musaitleriGetir().catch(() => setMusaitler(null))
     } finally {
       setGonderiliyor(false)
     }
@@ -85,39 +113,86 @@ export default function Rezervasyonlar() {
       <h1>Rezervasyonlar</h1>
 
       {musteri && (
-        <form className="form-satiri" onSubmit={rezerveEt}>
-          <label>
-            Masa
-            <select value={masaId} onChange={(e) => setMasaId(e.target.value)} required>
-              {masalar.map((m) => (
-                <option key={m.id} value={m.id}>
-                  Masa {m.numara} ({m.kapasite} kişilik)
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Tarih
-            <input type="date" value={tarih} min={bugunYerel()} onChange={(e) => setTarih(e.target.value)} required />
-          </label>
-          <label>
-            Saat
-            <select value={saatDilimi} onChange={(e) => setSaatDilimi(e.target.value as SaatDilimi)}>
-              {SAAT_DILIMLERI.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
-          <button disabled={gonderiliyor || masalar.length === 0}>
-            {gonderiliyor ? 'Gönderiliyor…' : 'Rezerve et'}
-          </button>
-          {formHatasi && <p className="hata tam-satir">{formHatasi}</p>}
-        </form>
+        <>
+          <form className="form-satiri" onSubmit={ara}>
+            <label>
+              Tarih
+              <input
+                type="date"
+                value={tarih}
+                min={bugunYerel()}
+                onChange={(e) => { setTarih(e.target.value); setMusaitler(null) }}
+                required
+              />
+            </label>
+            <label>
+              Saat
+              <select
+                value={saatDilimi}
+                onChange={(e) => { setSaatDilimi(e.target.value as SaatDilimi); setMusaitler(null) }}
+              >
+                {SAAT_DILIMLERI.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Kişi
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={kisi}
+                onChange={(e) => { setKisi(e.target.value); setMusaitler(null) }}
+                required
+              />
+            </label>
+            <button disabled={gonderiliyor}>{gonderiliyor ? 'Aranıyor…' : 'Müsait masaları ara'}</button>
+            {formHatasi && <p className="hata tam-satir">{formHatasi}</p>}
+          </form>
+
+          {musaitler &&
+            (musaitler.length === 0 ? (
+              <p>Bu tarih ve saatte {kisi} kişilik boş masa yok.</p>
+            ) : (
+              <table className="tablo">
+                <thead>
+                  <tr>
+                    <th>Masa</th>
+                    <th>Kapasite</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {musaitler.map((m) => (
+                    <tr key={m.id}>
+                      <td>Masa {m.numara}</td>
+                      <td>{m.kapasite} kişilik</td>
+                      <td>
+                        <button disabled={gonderiliyor} onClick={() => ayirt(m.id)}>
+                          Ayırt
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ))}
+
+          <h2>Rezervasyonlarım</h2>
+        </>
+      )}
+
+      {!musteri && (
+        <label>
+          Gün{' '}
+          <input type="date" value={listeTarihi} onChange={(e) => setListeTarihi(e.target.value)} required />
+        </label>
       )}
 
       {hata && <p className="hata">{hata}</p>}
       {rezervasyonlar.length === 0 ? (
-        <p>Henüz rezervasyon yok.</p>
+        <p>{musteri ? 'Henüz rezervasyonun yok.' : 'Bu gün için rezervasyon yok.'}</p>
       ) : (
         <table className="tablo">
           <thead>
@@ -125,6 +200,7 @@ export default function Rezervasyonlar() {
               <th>Tarih</th>
               <th>Saat</th>
               <th>Masa</th>
+              <th>Kişi</th>
               {!musteri && <th>Müşteri</th>}
               <th>Durum</th>
               <th></th>
@@ -136,6 +212,7 @@ export default function Rezervasyonlar() {
                 <td>{tarihYaz(r.tarih)}</td>
                 <td>{r.saatDilimi}</td>
                 <td>{masaNumarasi.get(r.masaId) ?? r.masaId}</td>
+                <td>{r.kisiSayisi}</td>
                 {!musteri && <td>#{r.kullaniciId}</td>}
                 <td>{r.durum === 'aktif' ? 'Aktif' : 'İptal'}</td>
                 <td>

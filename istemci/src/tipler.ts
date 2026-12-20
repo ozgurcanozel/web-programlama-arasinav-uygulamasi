@@ -40,7 +40,7 @@ export interface Siparis {
   kalemler: Kalem[]
 }
 
-export const SAAT_DILIMLERI = ['12:00', '14:00', '17:00', '19:00', '21:00'] as const
+export const SAAT_DILIMLERI = ['12:00', '13:30', '19:00', '20:30'] as const
 export type SaatDilimi = (typeof SAAT_DILIMLERI)[number]
 
 export interface Rezervasyon {
@@ -49,5 +49,6 @@ export interface Rezervasyon {
   masaId: number
   tarih: string // "2027-01-05"
   saatDilimi: SaatDilimi
+  kisiSayisi: number
   durum: 'aktif' | 'iptal'
 }

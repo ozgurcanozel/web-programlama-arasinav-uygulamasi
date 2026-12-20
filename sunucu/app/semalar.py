@@ -111,13 +111,14 @@ class DurumGirdi(CamelModel):
 # --- Rezervasyon ---
 
 # Sabit dilimler: serbest saat olsaydı "19:00" ile "19:30" çakışma sayılmazdı.
-SaatDilimi = Literal["12:00", "14:00", "17:00", "19:00", "21:00"]
+SaatDilimi = Literal["12:00", "13:30", "19:00", "20:30"]
 
 
 class RezervasyonGirdi(CamelModel):
     masa_id: int
     tarih: date  # geçmiş tarih denetimi serviste (404'ten sonra, iş kuralı olarak)
     saat_dilimi: SaatDilimi
+    kisi_sayisi: int = Field(ge=1, le=20)  # kapasite denetimi serviste (masaya bağlı iş kuralı)
 
 
 class RezervasyonCikti(CamelModel):
@@ -126,6 +127,7 @@ class RezervasyonCikti(CamelModel):
     masa_id: int
     tarih: date
     saat_dilimi: str
+    kisi_sayisi: int
     durum: str
 
 

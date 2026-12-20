@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, status
 from sqlalchemy import select
 
@@ -16,10 +18,12 @@ def rezervasyon_olustur(girdi: RezervasyonGirdi, db: DbOturum, kullanici: AktifK
 
 
 @router.get("", response_model=list[RezervasyonCikti])
-def rezervasyonlari_listele(db: DbOturum, kullanici: AktifKullanici):
+def rezervasyonlari_listele(db: DbOturum, kullanici: AktifKullanici, tarih: date | None = None):
     sorgu = select(Rezervasyon).order_by(Rezervasyon.tarih, Rezervasyon.saat_dilimi)
     if kullanici.rol != "personel":
         sorgu = sorgu.where(Rezervasyon.kullanici_id == kullanici.id)
+    if tarih is not None:  # personel paneli: "günün rezervasyonları"
+        sorgu = sorgu.where(Rezervasyon.tarih == tarih)
     return [RezervasyonCikti.model_validate(r, from_attributes=True) for r in db.scalars(sorgu)]
 
 

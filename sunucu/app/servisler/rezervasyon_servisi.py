@@ -21,11 +21,31 @@ def aktif_rezervasyon_var(db: Session, masa_id: int, tarih: date, saat_dilimi: s
     return db.scalar(sorgu) is not None
 
 
-def rezervasyon_olustur(db: Session, girdi: RezervasyonGirdi, kullanici: Kullanici) -> Rezervasyon:
-    if db.get(Masa, girdi.masa_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Masa bulunamadı")
-    if girdi.tarih < date.today():
+def gecmis_tarih_denetle(tarih: date) -> None:
+    if tarih < date.today():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Geçmiş tarihe rezervasyon yapılamaz")
+
+
+def musait_masalar(db: Session, tarih: date, saat_dilimi: str, kisi: int) -> list[Masa]:
+    gecmis_tarih_denetle(tarih)
+    # O dilimde aktif rezervasyonu olan masalar bir kümeye; kapasitesi yetenlerden bunlar elenir.
+    dolu = set(db.scalars(select(Rezervasyon.masa_id).where(
+        Rezervasyon.tarih == tarih,
+        Rezervasyon.saat_dilimi == saat_dilimi,
+        Rezervasyon.durum == "aktif",
+    )))
+    # Küçük masa önce: 2 kişiye 8 kişilik masa önerilmesin.
+    adaylar = db.scalars(select(Masa).where(Masa.kapasite >= kisi).order_by(Masa.kapasite, Masa.numara))
+    return [m for m in adaylar if m.id not in dolu]
+
+
+def rezervasyon_olustur(db: Session, girdi: RezervasyonGirdi, kullanici: Kullanici) -> Rezervasyon:
+    masa = db.get(Masa, girdi.masa_id)
+    if masa is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Masa bulunamadı")
+    gecmis_tarih_denetle(girdi.tarih)
+    if girdi.kisi_sayisi > masa.kapasite:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"Masa {masa.numara} en çok {masa.kapasite} kişilik")
 
     # 1. katman: aynı transaction içinde, eklemeden hemen önce yeniden sorgula.
     if aktif_rezervasyon_var(db, girdi.masa_id, girdi.tarih, girdi.saat_dilimi):

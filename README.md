@@ -87,7 +87,7 @@ Geçersiz bir durum geçişi `409 Conflict` döner. Birim fiyat ve toplam tutar 
 
 ### Masa Rezervasyonu
 
-Aynı masa, tarih ve saat dilimi için yalnızca bir aktif rezervasyon olabilir; çakışma `409`, geçmiş tarih `422` döner.
+Müşteri tarih, saat dilimi (12:00, 13:30, 19:00, 20:30) ve kişi sayısıyla müsait masaları arar ve birini ayırtır. Aynı masa, tarih ve saat dilimi için yalnızca bir aktif rezervasyon olabilir; çakışma `409`, geçmiş tarih ve masa kapasitesini aşan kişi sayısı `422` döner.
 
 ## API Uç Noktaları
 
@@ -101,6 +101,7 @@ Aynı masa, tarih ve saat dilimi için yalnızca bir aktif rezervasyon olabilir;
 | POST | `/urunler` | Ürün ekleme (personel) |
 | PATCH | `/urunler/{id}` | Ürün güncelleme (personel) |
 | GET | `/masalar` | Masalar |
+| GET | `/masalar/musait?tarih=&saatDilimi=&kisi=` | Müsait masa araması (herkese açık; geçmiş tarih `422`) |
 | POST | `/masalar` | Masa ekleme (personel) |
 | POST | `/siparisler` | Taslak sipariş oluşturma (gövde `{}` ile boş; `kalemler` ile tek istekte) |
 | POST | `/siparisler/{id}/kalemler` | Taslağa kalem ekleme (yalnız sahibi; fiyat gönderilmez) |
@@ -109,7 +110,7 @@ Aynı masa, tarih ve saat dilimi için yalnızca bir aktif rezervasyon olabilir;
 | POST | `/siparisler/{id}/onayla` | Siparişi onaylama |
 | PATCH | `/siparisler/{id}/durum` | Durum güncelleme (personel); müşteri yalnız kendi siparişini iptal edebilir |
 | POST | `/rezervasyonlar` | Rezervasyon oluşturma |
-| GET | `/rezervasyonlar` | Rezervasyonları listeleme |
+| GET | `/rezervasyonlar?tarih=` | Rezervasyonları listeleme (müşteri kendininkileri; personel tarihe göre süzebilir) |
 | POST | `/rezervasyonlar/{id}/iptal` | Rezervasyon iptali |
 
 Hata denetim sırası: `401` (kimlik) → `403` (rol veya sahiplik) → `404` → `409`/`422` (iş kuralı).

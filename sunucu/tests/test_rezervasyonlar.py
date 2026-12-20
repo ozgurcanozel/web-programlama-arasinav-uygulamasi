@@ -17,8 +17,46 @@ def masalar(db):
     return m1.id, m2.id
 
 
-def rezerve(istemci, baslik, masa_id, tarih=YARIN, saat="19:00"):
-    return istemci.post("/rezervasyonlar", json={"masaId": masa_id, "tarih": tarih, "saatDilimi": saat}, headers=baslik)
+def rezerve(istemci, baslik, masa_id, tarih=YARIN, saat="19:00", kisi=2):
+    govde = {"masaId": masa_id, "tarih": tarih, "saatDilimi": saat, "kisiSayisi": kisi}
+    return istemci.post("/rezervasyonlar", json=govde, headers=baslik)
+
+
+def musait(istemci, tarih=YARIN, saat="19:00", kisi=2):
+    return istemci.get("/masalar/musait", params={"tarih": tarih, "saatDilimi": saat, "kisi": kisi})
+
+
+def test_musait_masalar_dolu_ve_kucuk_masayi_eler(istemci, musteri_basligi, masalar):
+    buyuk, kucuk = masalar  # 4 ve 2 kişilik
+    # Ziyaretçi de arayabilir (token yok); küçük masa önce gelir.
+    assert [m["id"] for m in musait(istemci).json()] == [kucuk, buyuk]
+    assert [m["id"] for m in musait(istemci, kisi=3).json()] == [buyuk]
+
+    rezerve(istemci, musteri_basligi, kucuk)
+    assert [m["id"] for m in musait(istemci).json()] == [buyuk]
+    assert len(musait(istemci, saat="20:30").json()) == 2  # başka dilim etkilenmez
+
+
+def test_musait_gecersiz_sorgu_422(istemci, masalar):
+    dun = (date.today() - timedelta(days=1)).isoformat()
+    assert musait(istemci, tarih=dun).status_code == 422
+    assert musait(istemci, saat="19:30").status_code == 422
+    assert musait(istemci, kisi=0).status_code == 422
+
+
+def test_kapasite_asimi_422(istemci, musteri_basligi, masalar):
+    yanit = rezerve(istemci, musteri_basligi, masalar[1], kisi=3)
+    assert yanit.status_code == 422
+    assert "2 kişilik" in yanit.json()["detail"]
+    assert rezerve(istemci, musteri_basligi, masalar[1], kisi=2).json()["kisiSayisi"] == 2
+
+
+def test_personel_tarihe_gore_suzer(istemci, musteri_basligi, personel_basligi, masalar):
+    bugun = date.today().isoformat()
+    rezerve(istemci, musteri_basligi, masalar[0], tarih=bugun)
+    rezerve(istemci, musteri_basligi, masalar[0])  # yarın
+    yanit = istemci.get("/rezervasyonlar", params={"tarih": bugun}, headers=personel_basligi)
+    assert [r["tarih"] for r in yanit.json()] == [bugun]
 
 
 def test_rezervasyon_201_ve_ayni_dilim_409(istemci, musteri_basligi, baska_musteri_basligi, masalar):
@@ -34,7 +72,7 @@ def test_rezervasyon_201_ve_ayni_dilim_409(istemci, musteri_basligi, baska_muste
 def test_farkli_masa_veya_dilim_serbest(istemci, musteri_basligi, masalar):
     rezerve(istemci, musteri_basligi, masalar[0])
     assert rezerve(istemci, musteri_basligi, masalar[1]).status_code == 201
-    assert rezerve(istemci, musteri_basligi, masalar[0], saat="21:00").status_code == 201
+    assert rezerve(istemci, musteri_basligi, masalar[0], saat="20:30").status_code == 201
 
 
 def test_iptal_sonrasi_dilim_yeniden_alinir(istemci, musteri_basligi, baska_musteri_basligi, masalar):
@@ -68,13 +106,13 @@ def test_liste_musteri_kendi_personel_hepsi(istemci, musteri_basligi, baska_must
 
 def test_unique_index_cift_aktif_satiri_engeller(db, musteri_basligi, masalar):
     tarih = date.today() + timedelta(days=1)
-    db.add(Rezervasyon(kullanici_id=1, masa_id=masalar[0], tarih=tarih, saat_dilimi="19:00"))
+    db.add(Rezervasyon(kullanici_id=1, masa_id=masalar[0], tarih=tarih, saat_dilimi="19:00", kisi_sayisi=2))
     db.commit()
     # İptal edilmiş satır indekse takılmaz.
-    db.add(Rezervasyon(kullanici_id=1, masa_id=masalar[0], tarih=tarih, saat_dilimi="19:00", durum="iptal"))
+    db.add(Rezervasyon(kullanici_id=1, masa_id=masalar[0], tarih=tarih, saat_dilimi="19:00", kisi_sayisi=2, durum="iptal"))
     db.commit()
 
-    db.add(Rezervasyon(kullanici_id=1, masa_id=masalar[0], tarih=tarih, saat_dilimi="19:00"))
+    db.add(Rezervasyon(kullanici_id=1, masa_id=masalar[0], tarih=tarih, saat_dilimi="19:00", kisi_sayisi=2))
     with pytest.raises(IntegrityError):
         db.commit()
     db.rollback()

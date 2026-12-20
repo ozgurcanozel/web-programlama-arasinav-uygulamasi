@@ -30,7 +30,7 @@ def test_rezervasyon_varsayilan_aktif(db):
     masa = Masa(numara=1, kapasite=4)
     db.add_all([kullanici, masa])
     db.flush()
-    db.add(Rezervasyon(kullanici_id=kullanici.id, masa_id=masa.id, tarih=date(2027, 1, 5), saat_dilimi="19:00"))
+    db.add(Rezervasyon(kullanici_id=kullanici.id, masa_id=masa.id, tarih=date(2027, 1, 5), saat_dilimi="19:00", kisi_sayisi=2))
     db.commit()
 
     assert db.scalars(select(Rezervasyon)).one().durum == "aktif"
