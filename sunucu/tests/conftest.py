@@ -1,7 +1,8 @@
 import os
 
 # app import edilmeden önce: .env olmayan ortamda (CI) da ayarlar yüklenebilsin.
-os.environ.setdefault("SECRET_KEY", "test-anahtari")
+# HS256 en az 32 baytlık anahtar ister; kısası PyJWT'de InsecureKeyLengthWarning verir.
+os.environ.setdefault("SECRET_KEY", "test-anahtari-yalnizca-testler-icin-32-bayt-ustu")
 
 import pytest
 from fastapi.testclient import TestClient
