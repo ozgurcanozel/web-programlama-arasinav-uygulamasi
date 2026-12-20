@@ -4,7 +4,8 @@ import type { Siparis } from '../tipler'
 
 // Siparişlerim ve Mutfak aynı listeyi ve aynı "işlem yap, kartı güncelle" mantığını kullanır.
 // Sunucu kime ne döneceğine kendisi karar verir: müşteriye kendi siparişleri, personele hepsi.
-export function useSiparisler() {
+// yol: sayfa/boyut/aktif sorgusuyla birlikte liste adresi; değişince liste yeniden çekilir.
+export function useSiparisler(yol: string) {
   const [siparisler, setSiparisler] = useState<Siparis[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
@@ -13,14 +14,14 @@ export function useSiparisler() {
   // State yalnız yanıt geldikten sonra güncellenir: efekt içinden çağrılınca gereksiz ek render olmaz.
   const yenile = useCallback(
     () =>
-      istek<Siparis[]>('/siparisler')
+      istek<Siparis[]>(yol)
         .then((liste) => {
           setSiparisler(liste)
           setHata(null)
         })
         .catch((e: Error) => setHata(e.message))
         .finally(() => setYukleniyor(false)),
-    [],
+    [yol],
   )
 
   useEffect(() => {

@@ -105,7 +105,7 @@ Müşteri tarih, saat dilimi (12:00, 13:30, 19:00, 20:30) ve kişi sayısıyla m
 | POST | `/masalar` | Masa ekleme (personel) |
 | POST | `/siparisler` | Taslak sipariş oluşturma (gövde `{}` ile boş; `kalemler` ile tek istekte) |
 | POST | `/siparisler/{id}/kalemler` | Taslağa kalem ekleme (yalnız sahibi; fiyat gönderilmez) |
-| GET | `/siparisler` | Siparişleri listeleme |
+| GET | `/siparisler?sayfa=&boyut=&aktif=` | Siparişleri listeleme (sayfalı, varsayılan 20; müşteri kendininkileri; `aktif=true` mutfak için en eskiden yeniye) |
 | GET | `/siparisler/{id}` | Sipariş detayı |
 | POST | `/siparisler/{id}/onayla` | Siparişi onaylama |
 | PATCH | `/siparisler/{id}/durum` | Durum güncelleme (personel); müşteri yalnız kendi siparişini iptal edebilir |

@@ -1,4 +1,6 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -17,11 +19,24 @@ def siparis_olustur(girdi: SiparisGirdi, db: DbOturum, kullanici: AktifKullanici
 
 
 @router.get("", response_model=list[SiparisCikti])
-def siparisleri_listele(db: DbOturum, kullanici: AktifKullanici):
+def siparisleri_listele(
+    db: DbOturum,
+    kullanici: AktifKullanici,
+    sayfa: Annotated[int, Query(ge=1)] = 1,
+    boyut: Annotated[int, Query(ge=1, le=100)] = 20,
+    aktif: bool = False,
+):
     # selectinload: kalemleri tek ek sorguda getirir (her sipariş için ayrı sorgu atılmaz).
-    sorgu = select(Siparis).options(selectinload(Siparis.kalemler)).order_by(Siparis.id.desc())
+    sorgu = select(Siparis).options(selectinload(Siparis.kalemler))
     if kullanici.rol != "personel":
         sorgu = sorgu.where(Siparis.kullanici_id == kullanici.id)
+    if aktif:
+        # Aktif = geçiş tablosunda sonraki adımı olan durumlar (alindi, hazirlaniyor, hazir).
+        # Mutfakta önce gelen önce hazırlanır: en eskiden yeniye.
+        sorgu = sorgu.where(Siparis.durum.in_(list(siparis_servisi.GECISLER))).order_by(Siparis.id)
+    else:
+        sorgu = sorgu.order_by(Siparis.id.desc())  # geçmiş: en yeni üstte
+    sorgu = sorgu.offset((sayfa - 1) * boyut).limit(boyut)
     return [SiparisCikti.model_validate(s, from_attributes=True) for s in db.scalars(sorgu)]
 
 

@@ -13,14 +13,12 @@ const SONRAKI: Partial<Record<SiparisDurumu, { durum: SiparisDurumu; etiket: str
 
 export default function Mutfak() {
   const { urunler } = useUrunler()
-  const { siparisler, yukleniyor, hata, islemdeki, yenile, durumDegistir } = useSiparisler()
   const [bitenleriGoster, setBitenleriGoster] = useState(false)
+  // Aktifler sunucuda süzülür ve en eskiden yeniye gelir; sayfalama eski bir siparişi gizlemesin diye boyut geniş.
+  // shortcut: 100'den fazla aktif sipariş olursa fazlası görünmez; o ölçekte mutfağa da sayfa düğmesi gerekir.
+  const yol = bitenleriGoster ? '/siparisler?boyut=100' : '/siparisler?aktif=true&boyut=100'
+  const { siparisler, yukleniyor, hata, islemdeki, yenile, durumDegistir } = useSiparisler(yol)
   const urunAdi = new Map(urunler.map((u) => [u.id, u.ad]))
-
-  // Mutfakta önce gelen önce hazırlanır: eskiden yeniye sırala.
-  const gorunen = siparisler
-    .filter((s) => bitenleriGoster || s.durum in SONRAKI)
-    .sort((a, b) => a.id - b.id)
 
   if (yukleniyor) return <p>Yükleniyor…</p>
 
@@ -36,9 +34,9 @@ export default function Mutfak() {
         <small>15 sn’de bir kendiliğinden yenilenir</small>
       </div>
       {hata && <p className="hata">{hata}</p>}
-      {gorunen.length === 0 && <p>Bekleyen sipariş yok.</p>}
+      {siparisler.length === 0 && <p>Bekleyen sipariş yok.</p>}
       <ul className="siparis-listesi">
-        {gorunen.map((s) => {
+        {siparisler.map((s) => {
           const sonraki = SONRAKI[s.durum]
           return (
             <SiparisKarti key={s.id} siparis={s} urunAdi={urunAdi}>

@@ -132,6 +132,30 @@ def test_liste_musteri_kendi_personel_hepsi(istemci, musteri_basligi, baska_must
     assert len(istemci.get("/siparisler", headers=personel_basligi).json()) == 2
 
 
+def test_liste_sayfalama(istemci, musteri_basligi, urunler):
+    idler = [taslak(istemci, musteri_basligi, urunler).json()["id"] for _ in range(5)]
+
+    def sayfa(**sorgu):
+        return [s["id"] for s in istemci.get("/siparisler", params=sorgu, headers=musteri_basligi).json()]
+
+    assert sayfa(sayfa=1, boyut=2) == [idler[4], idler[3]]  # en yeni üstte
+    assert sayfa(sayfa=3, boyut=2) == [idler[0]]
+    assert sayfa(sayfa=4, boyut=2) == []
+    assert istemci.get("/siparisler", params={"boyut": 0}, headers=musteri_basligi).status_code == 422
+    assert istemci.get("/siparisler", params={"sayfa": 0}, headers=musteri_basligi).status_code == 422
+
+
+def test_aktif_liste_mutfak_sirasi(istemci, musteri_basligi, personel_basligi, urunler):
+    eski, taslakta, teslim, yeni = (taslak(istemci, musteri_basligi, urunler).json()["id"] for _ in range(4))
+    for siparis_id in (eski, teslim, yeni):
+        istemci.post(f"/siparisler/{siparis_id}/onayla", headers=musteri_basligi)
+    for durum in ("hazirlaniyor", "hazir", "teslim"):
+        istemci.patch(f"/siparisler/{teslim}/durum", json={"durum": durum}, headers=personel_basligi)
+
+    yanit = istemci.get("/siparisler", params={"aktif": True}, headers=personel_basligi)
+    assert [s["id"] for s in yanit.json()] == [eski, yeni]  # taslak ve teslim yok; en eski önce
+
+
 def test_commit_hatasinda_rollback(db, musteri_basligi, urunler, monkeypatch):
     kullanici = db.scalar(select(Kullanici).where(Kullanici.rol == "musteri"))
     girdi = SiparisGirdi(kalemler=[{"urunId": urunler[0].id, "adet": 2}])
