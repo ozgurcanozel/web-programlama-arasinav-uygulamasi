@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.guvenlik import token_olustur
 from app.main import app
-from app.modeller import Kullanici
+from app.modeller import Kategori, Kullanici
 from app.veritabani import Base, get_db
 
 
@@ -29,6 +29,15 @@ def db():
     finally:
         oturum.close()
         test_engine.dispose()
+
+
+@pytest.fixture
+def kategori(db):
+    # Her ürünün bir kategorisi olmak zorunda (kategori_id NOT NULL).
+    kategori = Kategori(ad="Genel")
+    db.add(kategori)
+    db.commit()
+    return kategori
 
 
 @pytest.fixture

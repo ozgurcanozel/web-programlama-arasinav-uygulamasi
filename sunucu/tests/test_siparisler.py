@@ -8,10 +8,10 @@ from app.servisler import siparis_servisi
 
 
 @pytest.fixture
-def urunler(db):
-    pizza = Urun(ad="Pizza", fiyat_kurus=25000)
-    ayran = Urun(ad="Ayran", fiyat_kurus=3000)
-    pasif = Urun(ad="Eski", fiyat_kurus=1000, aktif=False)
+def urunler(db, kategori):
+    pizza = Urun(ad="Pizza", fiyat_kurus=25000, kategori=kategori)
+    ayran = Urun(ad="Ayran", fiyat_kurus=3000, kategori=kategori)
+    pasif = Urun(ad="Eski", fiyat_kurus=1000, aktif=False, kategori=kategori)
     db.add_all([pizza, ayran, pasif])
     db.commit()
     return pizza, ayran, pasif

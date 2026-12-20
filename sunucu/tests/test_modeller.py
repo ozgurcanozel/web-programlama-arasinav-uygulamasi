@@ -7,13 +7,13 @@ from app.modeller import Kalem, Kullanici, Masa, Rezervasyon, Siparis, Urun
 
 def test_tablolar_olusur(db):
     tablolar = set(inspect(db.get_bind()).get_table_names())
-    assert {"kullanici", "urun", "masa", "rezervasyon", "siparis", "kalem"} <= tablolar
+    assert {"kullanici", "kategori", "urun", "masa", "rezervasyon", "siparis", "kalem"} <= tablolar
 
 
-def test_siparis_kalem_iliskisi(db):
+def test_siparis_kalem_iliskisi(db, kategori):
     kullanici = Kullanici(ad="Ali", eposta="ali@ornek.com", sifre_hash="x")
-    urun = Urun(ad="Pizza", fiyat_kurus=25000)
-    db.add(kullanici)
+    urun = Urun(ad="Pizza", fiyat_kurus=25000, kategori=kategori)
+    db.add_all([kullanici, urun])
     db.flush()  # kullanici.id'nin dolması için INSERT'i commit'siz gönderir
     db.add(Siparis(kullanici_id=kullanici.id, kalemler=[Kalem(urun=urun, adet=2)]))
     db.commit()

@@ -37,7 +37,9 @@ class KullaniciCikti(CamelModel):
 # --- Ürün ---
 
 class UrunGirdi(CamelModel):
+    kategori_id: int
     ad: str = Field(min_length=1, max_length=100)
+    aciklama: str = Field("", max_length=300)
     fiyat_kurus: int = Field(gt=0)
 
 
@@ -50,9 +52,18 @@ class UrunGuncelle(CamelModel):
 
 class UrunCikti(CamelModel):
     id: int
+    kategori_id: int
     ad: str
+    aciklama: str
     fiyat_kurus: int
     aktif: bool
+
+
+class KategoriCikti(CamelModel):
+    # GET /menu: kategoriler ve içlerindeki ürünler iç içe, tek istekte.
+    id: int
+    ad: str
+    urunler: list[UrunCikti]
 
 
 # --- Masa ---

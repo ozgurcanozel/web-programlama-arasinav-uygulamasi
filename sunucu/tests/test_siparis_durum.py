@@ -4,8 +4,8 @@ from app.modeller import Urun
 
 
 @pytest.fixture
-def urun_id(db):
-    urun = Urun(ad="Pizza", fiyat_kurus=25000)
+def urun_id(db, kategori):
+    urun = Urun(ad="Pizza", fiyat_kurus=25000, kategori=kategori)
     db.add(urun)
     db.commit()
     return urun.id

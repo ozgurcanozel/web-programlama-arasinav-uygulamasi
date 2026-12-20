@@ -20,7 +20,7 @@ export default function SiparisKarti({ siparis, urunAdi, children }: Props) {
       <ul>
         {siparis.kalemler.map((k) => (
           <li key={k.id}>
-            {/* Pasif ürünler /urunler'de yoktur; adı bulunamazsa id gösterilir. */}
+            {/* Ürün listesi henüz yüklenmediyse ad yerine id gösterilir. */}
             {k.adet} × {urunAdi.get(k.urunId) ?? `Ürün #${k.urunId}`}
             {k.birimFiyatKurus !== null && (
               <> — <Fiyat kurus={k.birimFiyatKurus} /></>

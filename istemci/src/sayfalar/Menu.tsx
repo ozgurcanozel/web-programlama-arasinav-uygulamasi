@@ -1,20 +1,29 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { istek } from '../api/istemci'
 import Fiyat from '../bilesenler/Fiyat'
 import { useKimlik } from '../hooks/useKimlik'
-import { useUrunler } from '../hooks/useUrunler'
-import type { Siparis } from '../tipler'
+import type { Kategori, Siparis } from '../tipler'
 
 export default function Menu() {
-  const { urunler, hata, yukleniyor } = useUrunler()
+  const [menu, setMenu] = useState<Kategori[]>([])
+  const [hata, setHata] = useState<string | null>(null)
+  const [yukleniyor, setYukleniyor] = useState(true)
   const { kullanici } = useKimlik()
   const navigate = useNavigate()
   const [sepet, setSepet] = useState<Record<number, number>>({}) // { urunId: adet }
   const [gonderiliyor, setGonderiliyor] = useState(false)
   const [siparisHatasi, setSiparisHatasi] = useState<string | null>(null)
 
+  useEffect(() => {
+    istek<Kategori[]>('/menu')
+      .then(setMenu)
+      .catch((e: Error) => setHata(e.message))
+      .finally(() => setYukleniyor(false))
+  }, [])
+
   const musteri = kullanici?.rol === 'musteri'
+  const urunler = menu.flatMap((k) => k.urunler)
   const sepetKalemleri = urunler.filter((u) => sepet[u.id]).map((u) => ({ urun: u, adet: sepet[u.id] }))
   // Yalnız bilgi amaçlı; sunucuya gönderilmez. Geçerli toplamı onayda sunucu hesaplar.
   const tahminiToplam = sepetKalemleri.reduce((t, k) => t + k.urun.fiyatKurus * k.adet, 0)
@@ -69,27 +78,36 @@ export default function Menu() {
             Sipariş vermek için <Link to="/giris">giriş yap</Link>.
           </p>
         )}
-        <ul className="urun-listesi">
-          {urunler.map((urun) => (
-            <li key={urun.id} className="kart">
-              <span>{urun.ad}</span>
-              <strong>
-                <Fiyat kurus={urun.fiyatKurus} />
-              </strong>
-              {musteri && (
-                <div className="adet-secici">
-                  <button onClick={() => adetDegistir(urun.id, -1)} disabled={!sepet[urun.id]} aria-label={`${urun.ad} azalt`}>
-                    −
-                  </button>
-                  <span>{sepet[urun.id] ?? 0}</span>
-                  <button onClick={() => adetDegistir(urun.id, 1)} aria-label={`${urun.ad} artır`}>
-                    +
-                  </button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+        {menu.map((kategori) => (
+          <div key={kategori.id}>
+            <h2>{kategori.ad}</h2>
+            {kategori.urunler.length === 0 ? (
+              <p>Bu kategoride henüz ürün yok.</p>
+            ) : (
+              <ul className="urun-listesi">
+                {kategori.urunler.map((urun) => (
+                  // Tükenmiş ürün gizlenmez: soluk görünür, sepete eklenemez (sunucu da reddeder).
+                  <li key={urun.id} className={urun.aktif ? 'kart' : 'kart soluk'}>
+                    <span>{urun.ad}</span>
+                    <strong>{urun.aktif ? <Fiyat kurus={urun.fiyatKurus} /> : 'Tükendi'}</strong>
+                    {urun.aciklama && <small>{urun.aciklama}</small>}
+                    {musteri && (
+                      <div className="adet-secici">
+                        <button onClick={() => adetDegistir(urun.id, -1)} disabled={!sepet[urun.id]} aria-label={`${urun.ad} azalt`}>
+                          −
+                        </button>
+                        <span>{sepet[urun.id] ?? 0}</span>
+                        <button onClick={() => adetDegistir(urun.id, 1)} disabled={!urun.aktif} aria-label={`${urun.ad} artır`}>
+                          +
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
       </section>
 
       {musteri && (

@@ -16,13 +16,27 @@ class Kullanici(Base):
     rol: Mapped[str] = mapped_column(String(20), default="musteri")  # musteri | personel
 
 
+class Kategori(Base):
+    __tablename__ = "kategori"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ad: Mapped[str] = mapped_column(String(50), unique=True)
+    sira: Mapped[int] = mapped_column(default=0)  # menüde gösterim sırası
+
+    urunler: Mapped[list["Urun"]] = relationship(back_populates="kategori", order_by="Urun.ad")
+
+
 class Urun(Base):
     __tablename__ = "urun"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    kategori_id: Mapped[int] = mapped_column(ForeignKey("kategori.id"))
     ad: Mapped[str] = mapped_column(String(100))
+    aciklama: Mapped[str] = mapped_column(String(300), default="")
     fiyat_kurus: Mapped[int]
-    aktif: Mapped[bool] = mapped_column(default=True)
+    aktif: Mapped[bool] = mapped_column(default=True)  # False = tükendi: menüde soluk, sepete eklenemez
+
+    kategori: Mapped[Kategori] = relationship(back_populates="urunler")
 
 
 class Masa(Base):

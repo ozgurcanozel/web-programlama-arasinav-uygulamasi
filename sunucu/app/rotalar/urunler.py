@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
 from app.bagimliliklar import DbOturum, Personel
-from app.modeller import Urun
+from app.modeller import Kategori, Urun
 from app.semalar import UrunCikti, UrunGirdi, UrunGuncelle
 
 router = APIRouter(prefix="/urunler", tags=["urunler"])
@@ -10,19 +10,16 @@ router = APIRouter(prefix="/urunler", tags=["urunler"])
 
 @router.get("", response_model=list[UrunCikti])
 def urunleri_listele(db: DbOturum):
-    urunler = db.scalars(select(Urun).where(Urun.aktif.is_(True)).order_by(Urun.ad))
-    return [UrunCikti.model_validate(u, from_attributes=True) for u in urunler]
-
-
-@router.get("/tumu", response_model=list[UrunCikti])
-def tum_urunler(db: DbOturum, _: Personel):
-    # Yönetim ekranı için: pasifler de gelir, yoksa personel onları yeniden aktif yapamazdı.
+    # Tükenmişler de gelir: menü onları soluk gösterir, yönetim yeniden "mevcut" yapabilir,
+    # eski siparişlerde ürün adı bulunur.
     urunler = db.scalars(select(Urun).order_by(Urun.ad))
     return [UrunCikti.model_validate(u, from_attributes=True) for u in urunler]
 
 
 @router.post("", response_model=UrunCikti, status_code=status.HTTP_201_CREATED)
 def urun_ekle(girdi: UrunGirdi, db: DbOturum, _: Personel):
+    if db.get(Kategori, girdi.kategori_id) is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Kategori bulunamadı")
     urun = Urun(**girdi.model_dump())
     db.add(urun)
     db.commit()

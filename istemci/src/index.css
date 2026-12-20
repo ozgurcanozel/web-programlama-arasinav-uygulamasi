@@ -143,6 +143,12 @@ button:disabled {
   gap: 0.5rem;
 }
 
+/* Ürün açıklaması kartta kendi satırına insin. */
+.kart small {
+  width: 100%;
+  color: #666;
+}
+
 .adet-secici {
   display: flex;
   align-items: center;
@@ -268,7 +274,8 @@ button.ikincil {
   text-align: left;
 }
 
-.tablo tr.soluk {
+/* Tükenmiş ürün, iptal edilmiş rezervasyon vb.: görünür ama pasif. */
+.soluk {
   opacity: 0.5;
 }
 

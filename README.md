@@ -96,10 +96,10 @@ Müşteri tarih, saat dilimi (12:00, 13:30, 19:00, 20:30) ve kişi sayısıyla m
 | POST | `/auth/kayit` | Müşteri kaydı |
 | POST | `/auth/token` | Giriş (form-encoded), JWT döner |
 | GET | `/auth/ben` | Oturumdaki kullanıcı |
-| GET | `/urunler` | Satıştaki ürünler |
-| GET | `/urunler/tumu` | Tüm ürünler (personel) |
-| POST | `/urunler` | Ürün ekleme (personel) |
-| PATCH | `/urunler/{id}` | Ürün güncelleme (personel) |
+| GET | `/menu` | Kategoriler ve içlerindeki ürünler (tükenmişler dahil) |
+| GET | `/urunler` | Tüm ürünler (tükenmişler `aktif: false` ile) |
+| POST | `/urunler` | Ürün ekleme (personel; kategori zorunlu) |
+| PATCH | `/urunler/{id}` | Fiyat değiştirme, tükendi / mevcut yapma (personel) |
 | GET | `/masalar` | Masalar |
 | GET | `/masalar/musait?tarih=&saatDilimi=&kisi=` | Müsait masa araması (herkese açık; geçmiş tarih `422`) |
 | POST | `/masalar` | Masa ekleme (personel) |

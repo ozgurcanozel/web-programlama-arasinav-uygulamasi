@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { istek } from '../api/istemci'
 import Fiyat from '../bilesenler/Fiyat'
-import type { Masa, Urun } from '../tipler'
+import type { Kategori, Masa, Urun } from '../tipler'
 
 // Personel TL yazar ("19,99"), sunucuya kuruş (1999) gider.
 // Math.round şart: 19.99 * 100 = 1998.9999999999998 olur, sunucunun int alanı bunu reddeder.
@@ -11,7 +11,7 @@ function tlKurusa(deger: string): number | null {
 }
 
 // Tek satırın kendi fiyat kutusu state'i olsun diye ayrı bileşen.
-function UrunSatiri({ urun, onGuncel }: { urun: Urun; onGuncel: (u: Urun) => void }) {
+function UrunSatiri({ urun, kategoriAdi, onGuncel }: { urun: Urun; kategoriAdi: string; onGuncel: (u: Urun) => void }) {
   const [fiyatTl, setFiyatTl] = useState((urun.fiyatKurus / 100).toFixed(2))
   const [hata, setHata] = useState<string | null>(null)
   const [mesgul, setMesgul] = useState(false)
@@ -37,6 +37,7 @@ function UrunSatiri({ urun, onGuncel }: { urun: Urun; onGuncel: (u: Urun) => voi
   return (
     <tr className={urun.aktif ? undefined : 'soluk'}>
       <td>{urun.ad}</td>
+      <td>{kategoriAdi}</td>
       <td>
         <div className="satir-ici">
           <input className="dar" inputMode="decimal" value={fiyatTl} onChange={(e) => setFiyatTl(e.target.value)} aria-label={`${urun.ad} fiyatı (TL)`} />
@@ -51,7 +52,7 @@ function UrunSatiri({ urun, onGuncel }: { urun: Urun; onGuncel: (u: Urun) => voi
       </td>
       <td>
         <button className="ikincil" disabled={mesgul} onClick={() => guncelle({ aktif: !urun.aktif })}>
-          {urun.aktif ? 'Pasif yap' : 'Aktif yap'}
+          {urun.aktif ? 'Tükendi yap' : 'Mevcut yap'}
         </button>
       </td>
     </tr>
@@ -60,11 +61,14 @@ function UrunSatiri({ urun, onGuncel }: { urun: Urun; onGuncel: (u: Urun) => voi
 
 export default function Yonetim() {
   const [urunler, setUrunler] = useState<Urun[]>([])
+  const [kategoriler, setKategoriler] = useState<Kategori[]>([])
   const [masalar, setMasalar] = useState<Masa[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
 
   const [yeniAd, setYeniAd] = useState('')
+  const [yeniKategori, setYeniKategori] = useState('')
+  const [yeniAciklama, setYeniAciklama] = useState('')
   const [yeniFiyat, setYeniFiyat] = useState('')
   const [urunHatasi, setUrunHatasi] = useState<string | null>(null)
 
@@ -73,9 +77,12 @@ export default function Yonetim() {
   const [masaHatasi, setMasaHatasi] = useState<string | null>(null)
 
   useEffect(() => {
-    Promise.all([istek<Urun[]>('/urunler/tumu'), istek<Masa[]>('/masalar')])
-      .then(([u, m]) => {
+    // /urunler tükenmişler dahil hepsini verir; kategori listesi /menu'den alınır.
+    Promise.all([istek<Urun[]>('/urunler'), istek<Kategori[]>('/menu'), istek<Masa[]>('/masalar')])
+      .then(([u, k, m]) => {
         setUrunler(u)
+        setKategoriler(k)
+        if (k.length > 0) setYeniKategori(String(k[0].id))
         setMasalar(m)
       })
       .catch((e: Error) => setHata(e.message))
@@ -88,9 +95,10 @@ export default function Yonetim() {
     const fiyatKurus = tlKurusa(yeniFiyat)
     if (fiyatKurus === null) return setUrunHatasi('Geçerli bir fiyat girin')
     try {
-      const urun = await istek<Urun>('/urunler', { method: 'POST', body: JSON.stringify({ ad: yeniAd, fiyatKurus }) })
+      const urun = await istek<Urun>('/urunler', { method: 'POST', body: JSON.stringify({ kategoriId: Number(yeniKategori), ad: yeniAd, aciklama: yeniAciklama, fiyatKurus }) })
       setUrunler((liste) => [...liste, urun].sort((a, b) => a.ad.localeCompare(b.ad, 'tr')))
       setYeniAd('')
+      setYeniAciklama('')
       setYeniFiyat('')
     } catch (err) {
       setUrunHatasi((err as Error).message)
@@ -113,6 +121,8 @@ export default function Yonetim() {
     }
   }
 
+  const kategoriAdi = new Map(kategoriler.map((k) => [k.id, k.ad]))
+
   // Satır güncellenince listedeki eski hâlini sunucunun döndürdüğüyle değiştir.
   const urunGuncel = (guncel: Urun) => setUrunler((liste) => liste.map((u) => (u.id === guncel.id ? guncel : u)))
 
@@ -125,8 +135,22 @@ export default function Yonetim() {
         <h1>Ürünler</h1>
         <form className="form-satiri" onSubmit={urunEkle}>
           <label>
+            Kategori
+            <select value={yeniKategori} onChange={(e) => setYeniKategori(e.target.value)} required>
+              {kategoriler.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.ad}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Ad
             <input value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} required maxLength={100} />
+          </label>
+          <label>
+            Açıklama
+            <input value={yeniAciklama} onChange={(e) => setYeniAciklama(e.target.value)} maxLength={300} />
           </label>
           <label>
             Fiyat (TL)
@@ -139,6 +163,7 @@ export default function Yonetim() {
           <thead>
             <tr>
               <th>Ad</th>
+              <th>Kategori</th>
               <th>Yeni fiyat (TL)</th>
               <th>Geçerli fiyat</th>
               <th>Durum</th>
@@ -146,7 +171,7 @@ export default function Yonetim() {
           </thead>
           <tbody>
             {urunler.map((u) => (
-              <UrunSatiri key={u.id} urun={u} onGuncel={urunGuncel} />
+              <UrunSatiri key={u.id} urun={u} kategoriAdi={kategoriAdi.get(u.kategoriId) ?? '-'} onGuncel={urunGuncel} />
             ))}
           </tbody>
         </table>

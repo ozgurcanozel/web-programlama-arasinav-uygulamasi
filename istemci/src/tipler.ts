@@ -11,9 +11,18 @@ export interface Kullanici {
 
 export interface Urun {
   id: number
+  kategoriId: number
   ad: string
+  aciklama: string
   fiyatKurus: number
-  aktif: boolean
+  aktif: boolean // false = tükendi
+}
+
+// GET /menu: kategoriler, içlerinde ürünleri ile.
+export interface Kategori {
+  id: number
+  ad: string
+  urunler: Urun[]
 }
 
 export interface Masa {
