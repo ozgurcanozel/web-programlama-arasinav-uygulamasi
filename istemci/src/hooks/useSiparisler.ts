@@ -25,6 +25,10 @@ export function useSiparisler() {
 
   useEffect(() => {
     yenile()
+    // Mutfak yeni siparişi, müşteri durum değişikliğini en geç 15 sn'de görür.
+    // yenile "yükleniyor"a dönmez: liste her turda kaybolup yanıp sönmez.
+    const zamanlayici = setInterval(yenile, 15_000)
+    return () => clearInterval(zamanlayici) // sayfadan çıkınca istek atmayı bırak
   }, [yenile])
 
   async function islem(siparisId: number, yol: string, secenekler: RequestInit) {

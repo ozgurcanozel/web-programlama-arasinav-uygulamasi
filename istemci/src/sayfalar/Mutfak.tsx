@@ -33,6 +33,7 @@ export default function Mutfak() {
           Bitenleri de göster
         </label>
         <button onClick={yenile}>Yenile</button>
+        <small>15 sn’de bir kendiliğinden yenilenir</small>
       </div>
       {hata && <p className="hata">{hata}</p>}
       {gorunen.length === 0 && <p>Bekleyen sipariş yok.</p>}
