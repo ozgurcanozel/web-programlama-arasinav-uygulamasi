@@ -23,7 +23,7 @@ istemci/
 
 ## Kurulum
 
-Gereksinimler: Python 3.12 ve Node.js 20 veya üzeri.
+Gereksinimler: Python 3.12 ve Node.js 24 LTS (en az 22), npm.
 
 ### Sunucu
 
@@ -73,8 +73,9 @@ Yeni müşteri hesabı kayıt sayfasından da oluşturulabilir.
 
 ## Özellikler
 
-- **Müşteri:** menüyü görüntüleme, sepete ekleme, sipariş verme, siparişlerini takip etme, masa rezervasyonu yapma ve iptal etme.
-- **Personel:** mutfak panelinde sipariş durumlarını ilerletme, ürün ekleme ve düzenleme, masa ekleme.
+- **Ziyaretçi:** menüyü kategorilere göre görüntüleme (tükenmiş ürünler soluk gösterilir), müsait masa arama.
+- **Müşteri:** sepete ekleme (sepet `localStorage`'da saklanır, sayfa yenilense de kaybolmaz), sipariş verme, siparişlerini sayfalı listede takip etme ve `alindi` durumundayken iptal etme, müsait masa arayıp rezervasyon yapma ve kendi rezervasyonunu iptal etme.
+- **Personel:** mutfak panelinde aktif siparişleri en eskiden yeniye görme ve durumlarını ilerletme (liste 15 saniyede bir kendiliğinden yenilenir), ürün ekleme, fiyat değiştirme ve ürünü tükendi / mevcut yapma, masa ekleme, seçilen günün rezervasyonlarını görme.
 
 ### Sipariş Durumları
 
@@ -83,7 +84,7 @@ taslak -> alindi -> hazirlaniyor -> hazir -> teslim
           alindi -> iptal
 ```
 
-Geçersiz bir durum geçişi `409 Conflict` döner. Birim fiyat ve toplam tutar sipariş onayında sunucuda hesaplanır; istemci fiyat göndermez.
+Sipariş üç adımda verilir: boş taslak açılır (`POST /siparisler`), her sepet kalemi ayrı istekle eklenir (`POST /siparisler/{id}/kalemler`, yalnız taslağın sahibi), sonra sipariş onaylanır (`POST /siparisler/{id}/onayla`). Kalem gövdesinde fiyat yoktur. Birim fiyat ve toplam tutar onay anında sunucuda hesaplanır ve tek transaction'da yazılır; hata olursa geri alınır. Tükenmiş ürün içeren siparişin onayı ve geçersiz bir durum geçişi `409 Conflict` döner.
 
 ### Masa Rezervasyonu
 
@@ -93,6 +94,7 @@ Müşteri tarih, saat dilimi (12:00, 13:30, 19:00, 20:30) ve kişi sayısıyla m
 
 | Yöntem | Yol | Açıklama |
 |--------|-----|----------|
+| GET | `/saglik` | Sunucu çalışıyor mu (`{"durum": "ok"}`) |
 | POST | `/auth/kayit` | Müşteri kaydı |
 | POST | `/auth/token` | Giriş (form-encoded), JWT döner |
 | GET | `/auth/ben` | Oturumdaki kullanıcı |
@@ -117,9 +119,38 @@ Hata denetim sırası: `401` (kimlik) → `403` (rol veya sahiplik) → `404` �
 
 ## Test ve Kontrol
 
+Proje kökünden:
+
 ```bash
-cd sunucu && pytest -q
-cd istemci && npm run build
+(cd sunucu && pytest -q)
+(cd istemci && npx tsc --noEmit -p tsconfig.app.json && npm run build)
 ```
 
-`npm run build`, TypeScript tür denetimini (`tsc -b`) ve üretim derlemesini birlikte çalıştırır.
+Sunucuda 53 pytest testi vardır; bunların bir kısmı yetki durumlarını (`401`, `403`, sahiplik) denetler. Testler bellek içi SQLite kullanır, `restoran.db` dosyasına dokunmaz. `npm run build`, TypeScript tür denetimini (`tsc -b`) ve üretim derlemesini birlikte çalıştırır.
+
+## Ek Puan Özellikleri
+
+**E4 – Tek istekte sipariş.** Zorunlu üç adımlı akışın yanında, taslak sipariş kalemleriyle birlikte tek istekte de açılabilir; kalemler iç içe bir Pydantic listesiyle (`kalemler: list[KalemGirdi]`) alınır ve tek transaction'da yazılır. Denemek için `http://127.0.0.1:8000/docs` adresinde müşteri olarak yetkilendirip (`Authorize`) `POST /siparisler` isteğini şu gövdeyle gönderin, ardından dönen `id` ile `POST /siparisler/{id}/onayla` çağırın:
+
+```json
+{ "kalemler": [ { "urunId": 1, "adet": 2 }, { "urunId": 5, "adet": 1 } ] }
+```
+
+**E5 – Veritabanı düzeyi bileşik kısıt.** `rezervasyon` tablosunda `(masa_id, tarih, saat_dilimi)` için yalnız `durum = 'aktif'` satırları kapsayan kısmi UNIQUE indeks (`tek_aktif_rezervasyon`) vardır. Uygulama kodundaki denetimi aynı anda geçen iki istekten ikincisini veritabanı reddeder ve istemci `409` alır. Denemek için:
+
+```bash
+cd sunucu
+pytest -q -k "unique_index or yaris_durumunda"
+sqlite3 restoran.db ".schema rezervasyon"
+```
+
+## Bilinen Eksikler
+
+- E1 (WebSocket ile canlı mutfak ekranı) yapılmadı; yerine sipariş listeleri 15 saniyede bir kendiliğinden yenilenir.
+- E2 (docker compose), E3 (hız sınırlama, güvenlik başlıkları, sipariş boyut sınırı) ve E6 (günlük rapor) yapılmadı.
+- Kategori eklemek için arayüz ve uç nokta yoktur; kategoriler başlangıç verisiyle (`python -m app.tohum`) gelir.
+- Ürünün adı ve açıklaması arayüzden sonradan düzenlenemez; yönetim sayfası yalnız fiyatı ve tükendi / mevcut durumunu değiştirir.
+- Mutfak paneli en çok 100 aktif sipariş gösterir.
+- Siparişlerim sayfasında toplam sayfa sayısı gösterilmez; sipariş sayısı sayfa boyutunun tam katıysa son "Sonraki" boş bir sayfa açar.
+- Sepet ayrı bir `/sepet` sayfasında değil, menünün yanında gösterilir.
+- Model değişince var olan `restoran.db` güncellenmez (göç aracı yoktur); dosyayı silip `python -m app.tohum` çalıştırmak gerekir.
