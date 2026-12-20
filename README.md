@@ -102,7 +102,8 @@ Aynı masa, tarih ve saat dilimi için yalnızca bir aktif rezervasyon olabilir;
 | PATCH | `/urunler/{id}` | Ürün güncelleme (personel) |
 | GET | `/masalar` | Masalar |
 | POST | `/masalar` | Masa ekleme (personel) |
-| POST | `/siparisler` | Taslak sipariş oluşturma |
+| POST | `/siparisler` | Taslak sipariş oluşturma (gövde `{}` ile boş; `kalemler` ile tek istekte) |
+| POST | `/siparisler/{id}/kalemler` | Taslağa kalem ekleme (yalnız sahibi; fiyat gönderilmez) |
 | GET | `/siparisler` | Siparişleri listeleme |
 | GET | `/siparisler/{id}` | Sipariş detayı |
 | POST | `/siparisler/{id}/onayla` | Siparişi onaylama |

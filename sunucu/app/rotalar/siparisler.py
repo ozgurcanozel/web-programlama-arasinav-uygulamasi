@@ -4,7 +4,7 @@ from sqlalchemy.orm import selectinload
 
 from app.bagimliliklar import AktifKullanici, DbOturum
 from app.modeller import Siparis
-from app.semalar import DurumGirdi, SiparisCikti, SiparisGirdi
+from app.semalar import DurumGirdi, KalemCikti, KalemGirdi, SiparisCikti, SiparisGirdi
 from app.servisler import siparis_servisi
 
 router = APIRouter(prefix="/siparisler", tags=["siparisler"])
@@ -29,6 +29,13 @@ def siparisleri_listele(db: DbOturum, kullanici: AktifKullanici):
 def siparis_detay(siparis_id: int, db: DbOturum, kullanici: AktifKullanici):
     siparis = siparis_servisi.siparis_getir(db, siparis_id, kullanici)
     return SiparisCikti.model_validate(siparis, from_attributes=True)
+
+
+@router.post("/{siparis_id}/kalemler", response_model=KalemCikti, status_code=status.HTTP_201_CREATED)
+def kalem_ekle(siparis_id: int, girdi: KalemGirdi, db: DbOturum, kullanici: AktifKullanici):
+    siparis = siparis_servisi.siparis_getir(db, siparis_id, kullanici)  # 404, başkasının siparişi 403
+    kalem = siparis_servisi.kalem_ekle(db, siparis, girdi, kullanici)
+    return KalemCikti.model_validate(kalem, from_attributes=True)
 
 
 @router.post("/{siparis_id}/onayla", response_model=SiparisCikti)

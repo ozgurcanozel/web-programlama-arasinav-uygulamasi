@@ -4,7 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.modeller import Kalem, Kullanici, Siparis, Urun
-from app.semalar import SiparisGirdi
+from app.semalar import KalemGirdi, SiparisGirdi
 
 
 def taslak_olustur(db: Session, girdi: SiparisGirdi, kullanici: Kullanici) -> Siparis:
@@ -36,11 +36,30 @@ def siparis_getir(db: Session, siparis_id: int, kullanici: Kullanici) -> Siparis
     return siparis
 
 
+def kalem_ekle(db: Session, siparis: Siparis, girdi: KalemGirdi, kullanici: Kullanici) -> Kalem:
+    # Personel siparişi görebilir (siparis_getir) ama taslağa yalnız sahibi yazar.
+    if siparis.kullanici_id != kullanici.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Taslağa yalnız sahibi kalem ekleyebilir")
+    if siparis.durum != "taslak":
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=f"'{siparis.durum}' durumundaki siparişe kalem eklenemez")
+    urun = db.get(Urun, girdi.urun_id)
+    if urun is None or not urun.aktif:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"Ürün {girdi.urun_id} siparişe eklenemez")
+
+    kalem = Kalem(urun_id=girdi.urun_id, adet=girdi.adet)  # birim fiyat onaya kadar None
+    siparis.kalemler.append(kalem)
+    db.commit()
+    db.refresh(kalem)
+    return kalem
+
+
 def onayla(db: Session, siparis: Siparis, kullanici: Kullanici) -> Siparis:
     if siparis.kullanici_id != kullanici.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Siparişi yalnız sahibi onaylayabilir")
     if siparis.durum != "taslak":
         raise HTTPException(status.HTTP_409_CONFLICT, detail=f"'{siparis.durum}' durumundaki sipariş onaylanamaz")
+    if not siparis.kalemler:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Kalemsiz sipariş onaylanamaz")
     if any(not kalem.urun.aktif for kalem in siparis.kalemler):
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Siparişte artık satışta olmayan ürün var")
 

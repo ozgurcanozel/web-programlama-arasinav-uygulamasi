@@ -77,7 +77,8 @@ class KalemGirdi(CamelModel):
 
 
 class SiparisGirdi(CamelModel):
-    kalemler: list[KalemGirdi] = Field(min_length=1)
+    # Boş liste = boş taslak (Z3: kalemler sonra tek tek eklenir). Dolu liste = tek istekte sipariş (E4).
+    kalemler: list[KalemGirdi] = []
 
 
 class KalemCikti(CamelModel):

@@ -35,10 +35,18 @@ export default function Menu() {
     setSiparisHatasi(null)
     let taslak: Siparis | null = null
     try {
-      // Kalemlerde fiyat YOK: yalnız ürün ve adet.
-      const kalemler = sepetKalemleri.map((k) => ({ urunId: k.urun.id, adet: k.adet }))
-      taslak = await istek<Siparis>('/siparisler', { method: 'POST', body: JSON.stringify({ kalemler }) })
-      setSepet({}) // taslak sunucuda oluştu, sepet artık orada
+      // 1) Boş taslak, 2) kalemler (fiyat YOK: yalnız ürün ve adet), 3) onay.
+      taslak = await istek<Siparis>('/siparisler', { method: 'POST', body: '{}' })
+      const siparisId = taslak.id
+      await Promise.all(
+        sepetKalemleri.map((k) =>
+          istek(`/siparisler/${siparisId}/kalemler`, {
+            method: 'POST',
+            body: JSON.stringify({ urunId: k.urun.id, adet: k.adet }),
+          }),
+        ),
+      )
+      setSepet({}) // kalemler sunucuda, sepet artık orada
       await istek<Siparis>(`/siparisler/${taslak.id}/onayla`, { method: 'POST' })
       navigate('/siparislerim')
     } catch (e) {

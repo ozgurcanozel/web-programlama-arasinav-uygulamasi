@@ -42,7 +42,52 @@ def test_taslak_gecersiz_urun_422(istemci, musteri_basligi, urunler):
     for urun_id in (pasif.id, 999):
         yanit = istemci.post("/siparisler", json={"kalemler": [{"urunId": urun_id, "adet": 1}]}, headers=musteri_basligi)
         assert yanit.status_code == 422
-    assert istemci.post("/siparisler", json={"kalemler": []}, headers=musteri_basligi).status_code == 422
+
+
+# --- Z3: üç adımlı sipariş (boş taslak → kalemler → onay) ---
+
+def bos_taslak(istemci, baslik) -> int:
+    yanit = istemci.post("/siparisler", json={}, headers=baslik)
+    assert yanit.status_code == 201
+    assert yanit.json()["kalemler"] == []
+    return yanit.json()["id"]
+
+
+def test_uc_adimli_siparis(istemci, musteri_basligi, urunler):
+    pizza, ayran, _ = urunler
+    siparis_id = bos_taslak(istemci, musteri_basligi)
+
+    for urun, adet in ((pizza, 1), (ayran, 2)):
+        yanit = istemci.post(
+            f"/siparisler/{siparis_id}/kalemler",
+            json={"urunId": urun.id, "adet": adet, "birimFiyatKurus": 1},  # sahte fiyat yok sayılmalı
+            headers=musteri_basligi,
+        )
+        assert yanit.status_code == 201
+        assert yanit.json()["birimFiyatKurus"] is None
+
+    yanit = istemci.post(f"/siparisler/{siparis_id}/onayla", headers=musteri_basligi)
+    assert yanit.status_code == 200
+    assert yanit.json()["toplamKurus"] == 25000 + 2 * 3000
+
+
+def test_kalem_ekleme_yetki_ve_kurallar(istemci, musteri_basligi, baska_musteri_basligi, personel_basligi, urunler):
+    pizza, _, pasif = urunler
+    siparis_id = bos_taslak(istemci, musteri_basligi)
+    yol = f"/siparisler/{siparis_id}/kalemler"
+    govde = {"urunId": pizza.id, "adet": 1}
+
+    assert istemci.post(yol, json=govde).status_code == 401
+    assert istemci.post(yol, json=govde, headers=baska_musteri_basligi).status_code == 403
+    assert istemci.post(yol, json=govde, headers=personel_basligi).status_code == 403  # görür ama yazamaz
+    assert istemci.post("/siparisler/999/kalemler", json=govde, headers=musteri_basligi).status_code == 404
+    assert istemci.post(yol, json={"urunId": pasif.id, "adet": 1}, headers=musteri_basligi).status_code == 422
+
+    # Boş taslak onaylanamaz; onaylanmış siparişe kalem eklenemez.
+    assert istemci.post(f"/siparisler/{siparis_id}/onayla", headers=musteri_basligi).status_code == 409
+    istemci.post(yol, json=govde, headers=musteri_basligi)
+    istemci.post(f"/siparisler/{siparis_id}/onayla", headers=musteri_basligi)
+    assert istemci.post(yol, json=govde, headers=musteri_basligi).status_code == 409
 
 
 def test_onay_toplami_sunucu_hesaplar_ve_fiyat_donar(istemci, musteri_basligi, personel_basligi, urunler):
