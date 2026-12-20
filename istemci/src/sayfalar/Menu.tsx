@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { istek } from '../api/istemci'
 import Fiyat from '../bilesenler/Fiyat'
 import { useKimlik } from '../hooks/useKimlik'
+import { useSepet } from '../hooks/useSepet'
 import type { Kategori, Siparis } from '../tipler'
 
 export default function Menu() {
@@ -11,7 +12,7 @@ export default function Menu() {
   const [yukleniyor, setYukleniyor] = useState(true)
   const { kullanici } = useKimlik()
   const navigate = useNavigate()
-  const [sepet, setSepet] = useState<Record<number, number>>({}) // { urunId: adet }
+  const { kalemler, toplamKurus, adetDegistir, sepetiTemizle } = useSepet()
   const [gonderiliyor, setGonderiliyor] = useState(false)
   const [siparisHatasi, setSiparisHatasi] = useState<string | null>(null)
 
@@ -24,20 +25,10 @@ export default function Menu() {
 
   const musteri = kullanici?.rol === 'musteri'
   const urunler = menu.flatMap((k) => k.urunler)
-  const sepetKalemleri = urunler.filter((u) => sepet[u.id]).map((u) => ({ urun: u, adet: sepet[u.id] }))
-  // Yalnız bilgi amaçlı; sunucuya gönderilmez. Geçerli toplamı onayda sunucu hesaplar.
-  const tahminiToplam = sepetKalemleri.reduce((t, k) => t + k.urun.fiyatKurus * k.adet, 0)
-
-  function adetDegistir(urunId: number, fark: number) {
-    // Önceki state'ten türet: hızlı art arda tıklamalarda değer kaybolmaz.
-    setSepet((onceki) => {
-      const yeni = { ...onceki }
-      const adet = Math.min((onceki[urunId] ?? 0) + fark, 50) // sunucudaki üst sınırla aynı
-      if (adet <= 0) delete yeni[urunId]
-      else yeni[urunId] = adet
-      return yeni
-    })
-  }
+  const sepettekiAdet = new Map(kalemler.map((k) => [k.urun.id, k.adet]))
+  // Sepet localStorage'dan geldiği için ürün o arada tükenmiş olabilir: güncel menüyle karşılaştır.
+  const guncelUrun = new Map(urunler.map((u) => [u.id, u]))
+  const tukenenler = kalemler.filter((k) => guncelUrun.get(k.urun.id)?.aktif === false)
 
   async function siparisVer() {
     setGonderiliyor(true)
@@ -48,14 +39,14 @@ export default function Menu() {
       taslak = await istek<Siparis>('/siparisler', { method: 'POST', body: '{}' })
       const siparisId = taslak.id
       await Promise.all(
-        sepetKalemleri.map((k) =>
+        kalemler.map((k) =>
           istek(`/siparisler/${siparisId}/kalemler`, {
             method: 'POST',
             body: JSON.stringify({ urunId: k.urun.id, adet: k.adet }),
           }),
         ),
       )
-      setSepet({}) // kalemler sunucuda, sepet artık orada
+      sepetiTemizle() // kalemler sunucuda, sepet artık orada
       await istek<Siparis>(`/siparisler/${taslak.id}/onayla`, { method: 'POST' })
       navigate('/siparislerim')
     } catch (e) {
@@ -93,11 +84,11 @@ export default function Menu() {
                     {urun.aciklama && <small>{urun.aciklama}</small>}
                     {musteri && (
                       <div className="adet-secici">
-                        <button onClick={() => adetDegistir(urun.id, -1)} disabled={!sepet[urun.id]} aria-label={`${urun.ad} azalt`}>
+                        <button onClick={() => adetDegistir(urun, -1)} disabled={!sepettekiAdet.has(urun.id)} aria-label={`${urun.ad} azalt`}>
                           −
                         </button>
-                        <span>{sepet[urun.id] ?? 0}</span>
-                        <button onClick={() => adetDegistir(urun.id, 1)} disabled={!urun.aktif} aria-label={`${urun.ad} artır`}>
+                        <span>{sepettekiAdet.get(urun.id) ?? 0}</span>
+                        <button onClick={() => adetDegistir(urun, 1)} disabled={!urun.aktif} aria-label={`${urun.ad} artır`}>
                           +
                         </button>
                       </div>
@@ -113,11 +104,11 @@ export default function Menu() {
       {musteri && (
         <aside className="sepet">
           <h2>Sepet</h2>
-          {sepetKalemleri.length === 0 ? (
+          {kalemler.length === 0 ? (
             <p>Sepet boş.</p>
           ) : (
             <ul>
-              {sepetKalemleri.map((k) => (
+              {kalemler.map((k) => (
                 <li key={k.urun.id}>
                   {k.adet} × {k.urun.ad}
                 </li>
@@ -125,10 +116,13 @@ export default function Menu() {
             </ul>
           )}
           <p>
-            Tahmini toplam: <strong><Fiyat kurus={tahminiToplam} /></strong>
+            Tahmini toplam: <strong><Fiyat kurus={toplamKurus} /></strong>
           </p>
+          {tukenenler.length > 0 && (
+            <p className="hata">Tükenen ürünleri sepetten çıkarın: {tukenenler.map((k) => k.urun.ad).join(', ')}</p>
+          )}
           {siparisHatasi && <p className="hata">{siparisHatasi}</p>}
-          <button onClick={siparisVer} disabled={gonderiliyor || sepetKalemleri.length === 0}>
+          <button onClick={siparisVer} disabled={gonderiliyor || kalemler.length === 0 || tukenenler.length > 0}>
             {gonderiliyor ? 'Gönderiliyor…' : 'Siparişi ver'}
           </button>
         </aside>

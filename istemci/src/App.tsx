@@ -1,9 +1,11 @@
 import { NavLink, Outlet } from 'react-router'
 import { useKimlik } from './hooks/useKimlik'
+import { useSepet } from './hooks/useSepet'
 
 // Ortak yerleşim: üstte menü, altta o anki sayfa (<Outlet />).
 export default function App() {
   const { kullanici, cikisYap } = useKimlik()
+  const { sepetiTemizle } = useSepet()
 
   return (
     <>
@@ -28,7 +30,14 @@ export default function App() {
               <span>
                 {kullanici.ad} ({kullanici.rol})
               </span>
-              <button className="bag-dugme" onClick={cikisYap}>
+              {/* Sepet tarayıcıda durur: çıkışta temizle ki sonraki kullanıcı görmesin. */}
+              <button
+                className="bag-dugme"
+                onClick={() => {
+                  sepetiTemizle()
+                  cikisYap()
+                }}
+              >
                 Çıkış
               </button>
             </>

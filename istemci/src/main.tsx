@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.tsx'
 import KorumaliRota from './bilesenler/KorumaliRota.tsx'
 import { KimlikProvider } from './context/KimlikContext.tsx'
+import { SepetProvider } from './context/SepetContext.tsx'
 import Giris from './sayfalar/Giris.tsx'
 import Kayit from './sayfalar/Kayit.tsx'
 import Menu from './sayfalar/Menu.tsx'
@@ -60,7 +61,9 @@ const router = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <KimlikProvider>
-      <RouterProvider router={router} />
+      <SepetProvider>
+        <RouterProvider router={router} />
+      </SepetProvider>
     </KimlikProvider>
   </StrictMode>,
 )
