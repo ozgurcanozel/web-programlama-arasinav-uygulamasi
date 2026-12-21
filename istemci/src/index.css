@@ -1,10 +1,19 @@
+/* Tasarım değişkenleri: renk, köşe ve gölge tek yerden değişir. */
 :root {
-  --ana-renk: #b5452b;
-  --zemin: #faf7f2;
+  --ana-renk: #1c5d43;
+  --ana-koyu: #123f2e;
+  --ana-acik: #e8f1ec;
+  --zemin: #d9e4db;
   --kart: #ffffff;
-  --cizgi: #e6dfd4;
-  --metin: #2b2521;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cizgi: #c3d1c7;
+  --metin: #1b2321;
+  --metin-soluk: #4a5650;
+  --hata: #a11d1d;
+  --kose: 6px;
+  --golge: 0 1px 3px rgb(27 35 33 / 8%);
+  /* Kurulu yazı tipleri: Mac'te Avenir Next, Windows'ta Segoe UI; dışarıdan font indirilmez. */
+  font-family: 'Avenir Next', 'Segoe UI', sans-serif;
+  line-height: 1.5;
   color: var(--metin);
   background: var(--zemin);
 }
@@ -17,223 +26,202 @@ body {
   margin: 0;
 }
 
-/* Flexbox: logo solda, bağlantılar sağda */
-.ust-menu {
+/* Sayfa kısa olsa da alt bilgi ekranın dibinde durur. */
+#root {
   display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  margin: 0 0 1.25rem;
+  font-size: 2rem;
+}
+
+h2 {
+  margin: 2rem 0 0.9rem;
+  font-size: 1.35rem;
+}
+
+a {
+  color: var(--ana-renk);
+}
+
+/* Klavyeyle gezinirken odak her zaman görünsün. */
+:focus-visible {
+  outline: 3px solid var(--ana-renk);
+  outline-offset: 2px;
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+section + section {
+  margin-top: 3rem;
+}
+
+/* --- Üst menü ve alt bilgi --- */
+
+.ust-menu {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem 1.5rem;
   padding: 0.75rem 1.5rem;
-  background: var(--ana-renk);
-  color: white;
+  background: var(--kart);
+  border-bottom: 1px solid var(--cizgi);
 }
 
 .ust-menu nav {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
 }
 
 .ust-menu a {
-  color: white;
+  padding: 0.35rem 0;
+  border-bottom: 2px solid transparent;
+  color: var(--metin-soluk);
   text-decoration: none;
-  opacity: 0.8;
 }
 
-.ust-menu a.active {
-  opacity: 1;
+.ust-menu a:hover {
+  color: var(--ana-renk);
+}
+
+.ust-menu nav a.active {
+  border-color: var(--ana-renk);
+  color: var(--metin);
   font-weight: 600;
 }
 
-main {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 1.5rem;
+.ust-menu .marka {
+  color: var(--ana-renk);
+  font-size: 1.3rem;
+  font-weight: 700;
 }
 
-/* Grid: ekran genişliğine göre kendiliğinden sütun sayısı */
-.urun-listesi {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-.kart {
-  display: flex;
-  justify-content: space-between;
-  padding: 1rem;
-  background: var(--kart);
-  border: 1px solid var(--cizgi);
-  border-radius: 8px;
-}
-
-.hata {
-  color: #a11;
-}
-
-.ust-menu nav span {
-  opacity: 0.9;
-}
-
-/* Menüdeki "Çıkış" düğmesi bağlantı gibi görünsün */
-.bag-dugme {
-  background: none;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 4px;
-  color: white;
-  padding: 0.2rem 0.6rem;
-  cursor: pointer;
-}
-
-/* Formlar: alt alta dizilmiş alanlar */
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  max-width: 360px;
-  margin: 2rem auto;
-}
-
-.form label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+.kullanici {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--cizgi);
   font-size: 0.9rem;
+}
+
+.kullanici small {
+  display: block;
+  color: var(--metin-soluk);
+}
+
+.alt-bilgi {
+  padding: 1.25rem 1.5rem;
+  border-top: 1px solid var(--cizgi);
+  color: var(--metin-soluk);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* --- Düğmeler ve alanlar --- */
+
+button,
+.dugme {
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--ana-renk);
+  border-radius: 4px;
+  background: var(--ana-renk);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+button:hover:not(:disabled),
+.dugme:hover {
+  border-color: var(--ana-koyu);
+  background: var(--ana-koyu);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.ikincil,
+.bag-dugme {
+  background: transparent;
+  color: var(--ana-renk);
+}
+
+button.ikincil:hover:not(:disabled),
+.bag-dugme:hover:not(:disabled) {
+  background: var(--ana-acik);
+}
+
+.bag-dugme {
+  padding: 0.35rem 0.8rem;
 }
 
 input,
 select {
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--cizgi);
-  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #a9b3af;
+  border-radius: 4px;
+  background: white;
+  color: inherit;
   font: inherit;
+  font-weight: 400; /* etiketin kalın yazısını devralmasın */
 }
 
-button {
-  padding: 0.6rem 1rem;
-  border: none;
-  border-radius: 6px;
-  background: var(--ana-renk);
-  color: white;
-  font: inherit;
-  cursor: pointer;
+/* Tarayıcı select ve input'a farklı yükseklik verir; aynı satırda eşitle. */
+input:not([type='checkbox']),
+select {
+  height: 2.75rem;
 }
 
-button:disabled {
-  opacity: 0.6;
-  cursor: default;
+input[type='checkbox'] {
+  accent-color: var(--ana-renk);
 }
 
-/* Menü + sepet: Grid ile iki sütun, dar ekranda tek sütun */
-.menu-duzen {
-  display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 1.5rem;
-  align-items: start;
+input.dar {
+  width: 7rem;
 }
 
-@media (max-width: 720px) {
-  .menu-duzen {
-    grid-template-columns: 1fr;
-  }
-}
+/* --- Formlar --- */
 
-.kart {
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* Ürün açıklaması kartta kendi satırına insin. */
-.kart small {
-  width: 100%;
-  color: #666;
-}
-
-.adet-secici {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  justify-content: flex-end;
-}
-
-.adet-secici button {
-  width: 2rem;
-  padding: 0.2rem 0;
-}
-
-.sepet {
-  position: sticky;
-  top: 1rem;
-  padding: 1rem;
-  background: var(--kart);
-  border: 1px solid var(--cizgi);
-  border-radius: 8px;
-}
-
-.sepet button {
-  width: 100%;
-}
-
-/* Sipariş kartları */
-.siparis-listesi {
+/* Giriş ve kayıt: ortalanmış kart, alanlar alt alta */
+.form {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-.siparis-karti {
-  padding: 1rem;
+  max-width: 400px;
+  margin: 2rem auto;
+  padding: 2rem;
   background: var(--kart);
   border: 1px solid var(--cizgi);
-  border-radius: 8px;
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
 }
 
-.siparis-karti header,
-.siparis-karti footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.rozet {
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  background: #eee;
-}
-
-.rozet-alindi { background: #dbe8ff; }
-.rozet-hazirlaniyor { background: #ffe9c2; }
-.rozet-hazir { background: #d5f5d5; }
-.rozet-teslim { background: #c9ecd9; color: #1d5e3a; }
-.rozet-iptal { background: #f6d3d3; color: #8a1f1f; }
-
-.siparis-karti .dugmeler {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-button.ikincil {
-  background: none;
-  border: 1px solid var(--ana-renk);
-  color: var(--ana-renk);
-}
-
-/* Sayfa başlığı + sağda kontroller */
-.baslik-satiri {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.baslik-satiri h1 {
-  margin-right: auto;
+.form h1,
+.form p {
+  margin: 0;
 }
 
 /* Yan yana form alanları; sığmazsa alt satıra kayar */
@@ -243,17 +231,20 @@ button.ikincil {
   align-items: flex-end;
   gap: 1rem;
   margin-bottom: 1.5rem;
-  padding: 1rem;
+  padding: 1.25rem;
   background: var(--kart);
   border: 1px solid var(--cizgi);
-  border-radius: 8px;
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
 }
 
+.form label,
 .form-satiri label {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
   font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .tam-satir {
@@ -261,41 +252,317 @@ button.ikincil {
   margin: 0;
 }
 
-.tablo {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--kart);
-}
-
-.tablo th,
-.tablo td {
-  padding: 0.6rem;
-  border-bottom: 1px solid var(--cizgi);
-  text-align: left;
-}
-
-/* Tükenmiş ürün, iptal edilmiş rezervasyon vb.: görünür ama pasif. */
-.soluk {
-  opacity: 0.5;
-}
-
-input.dar {
-  width: 7rem;
-}
-
 .satir-ici {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
-section + section {
-  margin-top: 2.5rem;
+.hata {
+  color: var(--hata);
+}
+
+p.hata {
+  padding: 0.7rem 0.9rem;
+  background: #fdeeee;
+  border-left: 4px solid var(--hata);
+  border-radius: 6px;
+}
+
+/* --- Menü ve sepet --- */
+
+.karsilama {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-bottom: 0.5rem;
+  padding: 2rem;
+  background: var(--ana-koyu);
+  border-radius: var(--kose);
+  color: white;
+}
+
+.karsilama h1 {
+  margin-bottom: 0.4rem;
+}
+
+.karsilama p {
+  margin: 0;
+}
+
+.karsilama p a {
+  color: white;
+}
+
+.karsilama .dugme {
+  border-color: white;
+  background: white;
+  color: var(--ana-koyu);
+}
+
+.karsilama .dugme:hover {
+  background: var(--ana-acik);
+}
+
+/* Grid ile iki sütun; dar ekranda tek sütun */
+.menu-duzen {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 2rem;
+  align-items: start;
+}
+
+/* Grid: ekran genişliğine göre kendiliğinden sütun sayısı */
+.urun-listesi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kart {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-content: space-between;
+  gap: 0.4rem 0.75rem;
+  padding: 1.1rem;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  transition: border-color 150ms;
+}
+
+.kart:hover {
+  border-color: var(--ana-renk);
+}
+
+.kart > span {
+  font-weight: 600;
+}
+
+.kart > strong {
+  color: var(--ana-renk);
+}
+
+/* Ürün açıklaması kartta kendi satırına insin. */
+.kart small {
+  width: 100%;
+  color: var(--metin-soluk);
+}
+
+.adet-secici {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.adet-secici button {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+
+.sepet {
+  position: sticky;
+  top: 5rem; /* sabit üst menünün altında kalsın */
+  margin-top: 2rem;
+  padding: 1.25rem;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+}
+
+.sepet h2 {
+  margin-top: 0;
+}
+
+.sepet button {
+  width: 100%;
+}
+
+/* Ad solda, tutar sağda: sepet satırları, toplam ve sipariş kalemleri */
+.kalemler {
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kalemler li,
+.sepet-toplam {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.kalemler li {
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed var(--cizgi);
+}
+
+/* --- Sipariş kartları --- */
+
+.siparis-listesi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.siparis-karti {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+}
+
+.siparis-karti header,
+.siparis-karti footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.siparis-karti footer {
+  margin-top: auto; /* yan yana kartlarda düğmeler aynı hizada */
+}
+
+.siparis-karti small {
+  color: var(--metin-soluk);
+}
+
+.siparis-karti .dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rozet {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: #e6e9e8;
+  color: #434c48;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.rozet-alindi { background: #dfe9fb; color: #1f4480; }
+.rozet-hazirlaniyor { background: #ffebc8; color: #7a4a00; }
+.rozet-hazir { background: #dcf3dc; color: #23602a; }
+.rozet-teslim { background: #d3ece3; color: #1a5742; }
+.rozet-iptal { background: #f8dcdc; color: #8a1f1f; }
+
+/* Sayfa başlığı + sağda kontroller */
+.baslik-satiri {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.baslik-satiri h1 {
+  margin: 0 auto 0 0;
+}
+
+.baslik-satiri small {
+  color: var(--metin-soluk);
 }
 
 /* Siparişlerim: Önceki / Sayfa n / Sonraki */
 .sayfalama {
   display: flex;
+  justify-content: center;
   align-items: center;
   gap: 1rem;
-  margin-top: 1rem;
+  margin-top: 1.5rem;
+}
+
+/* --- Tablolar --- */
+
+.tablo {
+  width: 100%;
+  margin: 1rem 0;
+  overflow: hidden; /* köşeler satırları kessin */
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-spacing: 0;
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+}
+
+.tablo th,
+.tablo td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--cizgi);
+  text-align: left;
+}
+
+.tablo th {
+  background: #edf3ee;
+  color: var(--metin-soluk);
+  font-size: 0.85rem;
+}
+
+.tablo tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tablo tbody tr:hover {
+  background: #f8faf9;
+}
+
+/* Tükenmiş ürün, iptal edilmiş rezervasyon vb.: görünür ama pasif. */
+.soluk {
+  opacity: 0.55;
+}
+
+/* --- Dar ekran --- */
+
+@media (max-width: 760px) {
+  main {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .menu-duzen {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .sepet {
+    position: static;
+  }
+
+  .kullanici {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  /* Tablo sığmazsa sayfa değil, yalnız tablo yatay kayar. */
+  .tablo {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* Hareketi azaltmak isteyen kullanıcılar için geçişler kapanır. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

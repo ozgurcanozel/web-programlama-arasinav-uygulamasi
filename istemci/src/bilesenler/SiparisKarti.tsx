@@ -17,13 +17,17 @@ export default function SiparisKarti({ siparis, urunAdi, children }: Props) {
         <DurumRozeti durum={siparis.durum} />
       </header>
       <small>{new Date(siparis.olusturmaZamani).toLocaleString('tr-TR')}</small>
-      <ul>
+      <ul className="kalemler">
         {siparis.kalemler.map((k) => (
           <li key={k.id}>
             {/* Ürün listesi henüz yüklenmediyse ad yerine id gösterilir. */}
-            {k.adet} × {urunAdi.get(k.urunId) ?? `Ürün #${k.urunId}`}
+            <span>
+              {k.adet} × {urunAdi.get(k.urunId) ?? `Ürün #${k.urunId}`}
+            </span>
             {k.birimFiyatKurus !== null && (
-              <> — <Fiyat kurus={k.birimFiyatKurus} /></>
+              <span>
+                <Fiyat kurus={k.birimFiyatKurus * k.adet} />
+              </span>
             )}
           </li>
         ))}

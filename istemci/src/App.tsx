@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { useKimlik } from './hooks/useKimlik'
 import { useSepet } from './hooks/useSepet'
 
@@ -10,7 +10,9 @@ export default function App() {
   return (
     <>
       <header className="ust-menu">
-        <strong>Restoran</strong>
+        <Link to="/" className="marka">
+          Restoran
+        </Link>
         <nav>
           {/* end: "/" yalnız tam eşleşmede aktif olsun, her sayfada değil */}
           <NavLink to="/" end>
@@ -27,8 +29,9 @@ export default function App() {
                 <NavLink to="/siparislerim">Siparişlerim</NavLink>
               )}
               <NavLink to="/rezervasyonlar">Rezervasyonlar</NavLink>
-              <span>
-                {kullanici.ad} ({kullanici.rol})
+              <span className="kullanici">
+                {kullanici.ad}
+                <small>{kullanici.rol === 'personel' ? 'Personel' : 'Müşteri'}</small>
               </span>
               {/* Sepet tarayıcıda durur: çıkışta temizle ki sonraki kullanıcı görmesin. */}
               <button
@@ -52,6 +55,7 @@ export default function App() {
       <main>
         <Outlet />
       </main>
+      <footer className="alt-bilgi">Restoran Sipariş ve Masa Rezervasyonu · IST4017 dönem projesi</footer>
     </>
   )
 }

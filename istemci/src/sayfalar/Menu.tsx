@@ -61,72 +61,92 @@ export default function Menu() {
   if (hata) return <p className="hata">{hata}</p>
 
   return (
-    <div className={musteri ? 'menu-duzen' : undefined}>
-      <section>
-        <h1>Menü</h1>
-        {!kullanici && (
+    <>
+      <header className="karsilama">
+        <div>
+          <h1>Menü</h1>
           <p>
-            Sipariş vermek için <Link to="/giris">giriş yap</Link>.
-          </p>
-        )}
-        {menu.map((kategori) => (
-          <div key={kategori.id}>
-            <h2>{kategori.ad}</h2>
-            {kategori.urunler.length === 0 ? (
-              <p>Bu kategoride henüz ürün yok.</p>
+            {kullanici ? (
+              'Çorbadan tatlıya günün lezzetleri.'
             ) : (
-              <ul className="urun-listesi">
-                {kategori.urunler.map((urun) => (
-                  // Tükenmiş ürün gizlenmez: soluk görünür, sepete eklenemez (sunucu da reddeder).
-                  <li key={urun.id} className={urun.aktif ? 'kart' : 'kart soluk'}>
-                    <span>{urun.ad}</span>
-                    <strong>{urun.aktif ? <Fiyat kurus={urun.fiyatKurus} /> : 'Tükendi'}</strong>
-                    {urun.aciklama && <small>{urun.aciklama}</small>}
-                    {musteri && (
-                      <div className="adet-secici">
-                        <button onClick={() => adetDegistir(urun, -1)} disabled={!sepettekiAdet.has(urun.id)} aria-label={`${urun.ad} azalt`}>
-                          −
-                        </button>
-                        <span>{sepettekiAdet.get(urun.id) ?? 0}</span>
-                        <button onClick={() => adetDegistir(urun, 1)} disabled={!urun.aktif} aria-label={`${urun.ad} artır`}>
-                          +
-                        </button>
-                      </div>
-                    )}
+              <>
+                Sipariş vermek için <Link to="/giris">giriş yap</Link>.
+              </>
+            )}
+          </p>
+        </div>
+        {kullanici?.rol !== 'personel' && (
+          <Link to="/rezervasyonlar" className="dugme">
+            Masa ayırt
+          </Link>
+        )}
+      </header>
+      <div className={musteri ? 'menu-duzen' : undefined}>
+        <section>
+          {menu.map((kategori) => (
+            <div key={kategori.id}>
+              <h2>{kategori.ad}</h2>
+              {kategori.urunler.length === 0 ? (
+                <p>Bu kategoride henüz ürün yok.</p>
+              ) : (
+                <ul className="urun-listesi">
+                  {kategori.urunler.map((urun) => (
+                    // Tükenmiş ürün gizlenmez: soluk görünür, sepete eklenemez (sunucu da reddeder).
+                    <li key={urun.id} className={urun.aktif ? 'kart' : 'kart soluk'}>
+                      <span>{urun.ad}</span>
+                      <strong>{urun.aktif ? <Fiyat kurus={urun.fiyatKurus} /> : 'Tükendi'}</strong>
+                      {urun.aciklama && <small>{urun.aciklama}</small>}
+                      {musteri && (
+                        <div className="adet-secici">
+                          <button onClick={() => adetDegistir(urun, -1)} disabled={!sepettekiAdet.has(urun.id)} aria-label={`${urun.ad} azalt`}>
+                            −
+                          </button>
+                          <span>{sepettekiAdet.get(urun.id) ?? 0}</span>
+                          <button onClick={() => adetDegistir(urun, 1)} disabled={!urun.aktif} aria-label={`${urun.ad} artır`}>
+                            +
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </section>
+
+        {musteri && (
+          <aside className="sepet">
+            <h2>Sepet</h2>
+            {kalemler.length === 0 ? (
+              <p>Sepet boş.</p>
+            ) : (
+              <ul className="kalemler">
+                {kalemler.map((k) => (
+                  <li key={k.urun.id}>
+                    <span>
+                      {k.adet} × {k.urun.ad}
+                    </span>
+                    <span>
+                      <Fiyat kurus={k.urun.fiyatKurus * k.adet} />
+                    </span>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
-        ))}
-      </section>
-
-      {musteri && (
-        <aside className="sepet">
-          <h2>Sepet</h2>
-          {kalemler.length === 0 ? (
-            <p>Sepet boş.</p>
-          ) : (
-            <ul>
-              {kalemler.map((k) => (
-                <li key={k.urun.id}>
-                  {k.adet} × {k.urun.ad}
-                </li>
-              ))}
-            </ul>
-          )}
-          <p>
-            Tahmini toplam: <strong><Fiyat kurus={toplamKurus} /></strong>
-          </p>
-          {tukenenler.length > 0 && (
-            <p className="hata">Tükenen ürünleri sepetten çıkarın: {tukenenler.map((k) => k.urun.ad).join(', ')}</p>
-          )}
-          {siparisHatasi && <p className="hata">{siparisHatasi}</p>}
-          <button onClick={siparisVer} disabled={gonderiliyor || kalemler.length === 0 || tukenenler.length > 0}>
-            {gonderiliyor ? 'Gönderiliyor…' : 'Siparişi ver'}
-          </button>
-        </aside>
-      )}
-    </div>
+            <p className="sepet-toplam">
+              Tahmini toplam <strong><Fiyat kurus={toplamKurus} /></strong>
+            </p>
+            {tukenenler.length > 0 && (
+              <p className="hata">Tükenen ürünleri sepetten çıkarın: {tukenenler.map((k) => k.urun.ad).join(', ')}</p>
+            )}
+            {siparisHatasi && <p className="hata">{siparisHatasi}</p>}
+            <button onClick={siparisVer} disabled={gonderiliyor || kalemler.length === 0 || tukenenler.length > 0}>
+              {gonderiliyor ? 'Gönderiliyor…' : 'Siparişi ver'}
+            </button>
+          </aside>
+        )}
+      </div>
+    </>
   )
 }
