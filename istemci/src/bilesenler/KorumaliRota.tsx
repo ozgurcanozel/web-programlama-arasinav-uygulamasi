@@ -11,6 +11,7 @@ export default function KorumaliRota({ rol, children }: { rol?: Rol; children: R
   if (!hazir) return <p>Yükleniyor…</p>
   // Girişten sonra geri dönebilmek için gelinen adres state ile taşınır.
   if (!kullanici) return <Navigate to="/giris" replace state={{ geri: konum.pathname }} />
-  if (rol && kullanici.rol !== rol) return <Navigate to="/" replace />
+  // Yalnız bilgilendirme; asıl yetki denetimi sunucuda (403).
+  if (rol && kullanici.rol !== rol) return <p className="hata">Bu sayfayı görüntüleme yetkiniz yok.</p>
   return children
 }
