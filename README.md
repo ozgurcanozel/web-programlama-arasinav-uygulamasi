@@ -92,7 +92,7 @@ Müşteri tarih, saat dilimi (12:00, 13:30, 19:00, 20:30) ve kişi sayısıyla m
 
 ## Ekran Görüntüleri
 
-**Menü ve sepet (müşteri):** ürünler kategorilere göre listelenir, sepet toplamı anında güncellenir.
+**Menü ve sepet (müşteri):** kategori kısayolları ilgili bölüme götürür, sepet toplamı anında güncellenir.
 
 ![Menü sayfası ve dolu sepet](docs/ekran-goruntuleri/01-menu.png)
 
@@ -115,6 +115,10 @@ Müşteri tarih, saat dilimi (12:00, 13:30, 19:00, 20:30) ve kişi sayısıyla m
 **Yönetim (personel):** ürün ekleme, fiyat değiştirme ve ürünü tükendi / mevcut yapma.
 
 ![Yönetim sayfası](docs/ekran-goruntuleri/06-yonetim.png)
+
+**Giriş:** e-posta ve şifreyle oturum açma; hesabı olmayan kayıt sayfasına geçer.
+
+![Giriş sayfası](docs/ekran-goruntuleri/07-giris.png)
 
 ## API Uç Noktaları
 

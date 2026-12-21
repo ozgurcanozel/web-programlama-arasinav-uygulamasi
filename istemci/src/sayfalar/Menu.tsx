@@ -74,18 +74,31 @@ export default function Menu() {
               </>
             )}
           </p>
+          {kullanici?.rol !== 'personel' && (
+            <Link to="/rezervasyonlar" className="dugme">
+              Masa ayırt
+            </Link>
+          )}
         </div>
-        {kullanici?.rol !== 'personel' && (
-          <Link to="/rezervasyonlar" className="dugme">
-            Masa ayırt
-          </Link>
-        )}
+        {/* Yalnız süs: ekran okuyucu atlasın diye aria-hidden. */}
+        <svg viewBox="0 0 240 160" aria-hidden="true">
+          <circle cx="120" cy="80" r="66" />
+          <circle cx="120" cy="80" r="44" />
+          <path d="M22 22v26a12 12 0 0 0 24 0V22M34 22v116M212 138V22c-18 10-22 36-18 58h18" />
+        </svg>
       </header>
+      <nav className="kategoriler" aria-label="Kategoriler">
+        {menu.map((kategori) => (
+          <a key={kategori.id} href={`#kategori-${kategori.id}`}>
+            {kategori.ad}
+          </a>
+        ))}
+      </nav>
       <div className={musteri ? 'menu-duzen' : undefined}>
         <section>
           {menu.map((kategori) => (
             <div key={kategori.id}>
-              <h2>{kategori.ad}</h2>
+              <h2 id={`kategori-${kategori.id}`}>{kategori.ad}</h2>
               {kategori.urunler.length === 0 ? (
                 <p>Bu kategoride henüz ürün yok.</p>
               ) : (
@@ -119,7 +132,7 @@ export default function Menu() {
           <aside className="sepet">
             <h2>Sepet</h2>
             {kalemler.length === 0 ? (
-              <p>Sepet boş.</p>
+              <p>Sepetin boş. Beğendiğin ürünün + düğmesine basarak başla.</p>
             ) : (
               <ul className="kalemler">
                 {kalemler.map((k) => (

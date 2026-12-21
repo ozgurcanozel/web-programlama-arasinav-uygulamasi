@@ -11,6 +11,7 @@ export default function App() {
     <>
       <header className="ust-menu">
         <Link to="/" className="marka">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
           Restoran
         </Link>
         <nav>

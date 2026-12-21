@@ -9,13 +9,17 @@
   --metin: #1b2321;
   --metin-soluk: #4a5650;
   --hata: #a11d1d;
-  --kose: 6px;
-  --golge: 0 1px 3px rgb(27 35 33 / 8%);
+  --kose: 20px;
+  --kose-kucuk: 12px; /* giriş alanları ve uyarılar */
+  --hap: 999px; /* düğme ve etiketler: tam yuvarlak uç */
+  --golge: 0 6px 20px rgb(18 63 46 / 8%);
+  --golge-ust: 0 12px 28px rgb(18 63 46 / 16%);
   /* Kurulu yazı tipleri: Mac'te Avenir Next, Windows'ta Segoe UI; dışarıdan font indirilmez. */
   font-family: 'Avenir Next', 'Segoe UI', sans-serif;
   line-height: 1.5;
   color: var(--metin);
   background: var(--zemin);
+  scroll-behavior: smooth; /* kategori kısayolları yumuşak kaysın */
 }
 
 * {
@@ -91,14 +95,15 @@ section + section {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.25rem;
+  gap: 0.35rem;
 }
 
 .ust-menu a {
-  padding: 0.35rem 0;
-  border-bottom: 2px solid transparent;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--hap);
   color: var(--metin-soluk);
   text-decoration: none;
+  transition: background-color 150ms;
 }
 
 .ust-menu a:hover {
@@ -106,19 +111,24 @@ section + section {
 }
 
 .ust-menu nav a.active {
-  border-color: var(--ana-renk);
-  color: var(--metin);
+  background: var(--ana-acik);
+  color: var(--ana-renk);
   font-weight: 600;
 }
 
 .ust-menu .marka {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0;
   color: var(--ana-renk);
   font-size: 1.3rem;
   font-weight: 700;
 }
 
 .kullanici {
-  padding-left: 1.25rem;
+  margin: 0 0.6rem;
+  padding-left: 1.1rem;
   border-left: 1px solid var(--cizgi);
   font-size: 0.9rem;
 }
@@ -142,7 +152,7 @@ button,
 .dugme {
   padding: 0.6rem 1.1rem;
   border: 1px solid var(--ana-renk);
-  border-radius: 4px;
+  border-radius: var(--hap);
   background: var(--ana-renk);
   color: white;
   font: inherit;
@@ -182,7 +192,7 @@ input,
 select {
   padding: 0.6rem 0.75rem;
   border: 1px solid #a9b3af;
-  border-radius: 4px;
+  border-radius: var(--kose-kucuk);
   background: white;
   color: inherit;
   font: inherit;
@@ -264,8 +274,8 @@ input.dar {
 p.hata {
   padding: 0.7rem 0.9rem;
   background: #fdeeee;
-  border-left: 4px solid var(--hata);
-  border-radius: 6px;
+  border: 1px solid #efc4c4;
+  border-radius: var(--kose-kucuk);
 }
 
 /* --- Menü ve sepet --- */
@@ -276,15 +286,26 @@ p.hata {
   justify-content: space-between;
   align-items: center;
   gap: 1rem 2rem;
-  margin-bottom: 0.5rem;
-  padding: 2rem;
+  padding: 2.5rem 3rem 3.5rem;
   background: var(--ana-koyu);
-  border-radius: var(--kose);
+  /* Yatay / dikey yarıçap: alt köşeler %50 genişlikte birleşip kavis oluşturur. */
+  border-radius: 28px 28px 50% 50% / 28px 28px 56px 56px;
   color: white;
 }
 
 .karsilama h1 {
   margin-bottom: 0.4rem;
+  font-size: 2.75rem;
+}
+
+/* Çizgi çizim: tabak, çatal, bıçak */
+.karsilama svg {
+  width: 230px;
+  fill: none;
+  stroke: #a9cdb9;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .karsilama p {
@@ -296,6 +317,8 @@ p.hata {
 }
 
 .karsilama .dugme {
+  display: inline-block;
+  margin-top: 1.25rem;
   border-color: white;
   background: white;
   color: var(--ana-koyu);
@@ -303,6 +326,35 @@ p.hata {
 
 .karsilama .dugme:hover {
   background: var(--ana-acik);
+}
+
+/* Kategori kısayolları: sayfa içi bağlantı, JavaScript gerekmez */
+.kategoriler {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+
+.kategoriler a {
+  padding: 0.5rem 1.1rem;
+  background: var(--kart);
+  border-radius: var(--hap);
+  box-shadow: var(--golge);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms, color 150ms;
+}
+
+.kategoriler a:hover {
+  background: var(--ana-renk);
+  color: white;
+}
+
+/* Kısayolla gelince başlık sabit üst menünün altında gizlenmesin. */
+section h2 {
+  scroll-margin-top: 6rem;
 }
 
 /* Grid ile iki sütun; dar ekranda tek sütun */
@@ -313,32 +365,35 @@ p.hata {
   align-items: start;
 }
 
-/* Grid: ekran genişliğine göre kendiliğinden sütun sayısı */
+/* Flex: kart en az 240px; satırda yer kalırsa genişleyip boşluğu doldurur */
 .urun-listesi {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Kart içi Grid: ad | fiyat, altında açıklama | adet düğmeleri */
 .kart {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-content: space-between;
-  gap: 0.4rem 0.75rem;
-  padding: 1.1rem;
+  display: grid;
+  flex: 1 1 240px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  align-content: start; /* yan yana kartlarda yazılar aynı hizada başlasın */
+  gap: 0.6rem 0.75rem;
+  padding: 1.25rem;
   background: var(--kart);
   border: 1px solid var(--cizgi);
   border-radius: var(--kose);
   box-shadow: var(--golge);
-  transition: border-color 150ms;
+  transition: box-shadow 200ms, transform 200ms;
 }
 
 .kart:hover {
-  border-color: var(--ana-renk);
+  box-shadow: var(--golge-ust);
+  transform: translateY(-3px);
 }
 
 .kart > span {
@@ -346,28 +401,32 @@ p.hata {
 }
 
 .kart > strong {
+  justify-self: end;
   color: var(--ana-renk);
 }
 
-/* Ürün açıklaması kartta kendi satırına insin. */
 .kart small {
-  width: 100%;
   color: var(--metin-soluk);
+}
+
+/* Adet düğmesi yoksa (ziyaretçi, personel) açıklama tüm satırı kullansın. */
+.kart small:last-child {
+  grid-column: 1 / -1;
 }
 
 .adet-secici {
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  grid-column: 2; /* açıklaması olmayan üründe de sağda kalsın */
   gap: 0.75rem;
-  width: 100%;
-  margin-top: 0.4rem;
 }
 
 .adet-secici button {
   width: 2.5rem;
   height: 2.5rem;
   padding: 0;
+  border-radius: 50%;
 }
 
 .sepet {
@@ -452,9 +511,14 @@ p.hata {
   gap: 0.5rem;
 }
 
+/* Müşteri numarası kendi satırında; düğmeler altında yan yana sığsın. */
+.siparis-karti .dugmeler small {
+  flex-basis: 100%;
+}
+
 .rozet {
   padding: 0.2rem 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--hap);
   background: #e6e9e8;
   color: #434c48;
   font-size: 0.8rem;
@@ -539,6 +603,11 @@ p.hata {
     padding: 1.25rem 1rem 2rem;
   }
 
+  /* Dar ekranda menü birkaç satıra çıkar; sabit kalırsa içeriği örter. */
+  .ust-menu {
+    position: static;
+  }
+
   .menu-duzen {
     grid-template-columns: 1fr;
     gap: 0;
@@ -548,8 +617,17 @@ p.hata {
     position: static;
   }
 
+  .karsilama {
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  .karsilama svg {
+    display: none;
+  }
+
   .kullanici {
-    padding-left: 0;
+    margin-left: 0;
+    padding-left: 0.9rem;
     border-left: none;
   }
 
@@ -562,6 +640,10 @@ p.hata {
 
 /* Hareketi azaltmak isteyen kullanıcılar için geçişler kapanır. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
   * {
     transition: none !important;
   }
