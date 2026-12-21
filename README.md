@@ -90,6 +90,32 @@ Sipariş üç adımda verilir: boş taslak açılır (`POST /siparisler`), her s
 
 Müşteri tarih, saat dilimi (12:00, 13:30, 19:00, 20:30) ve kişi sayısıyla müsait masaları arar ve birini ayırtır. Aynı masa, tarih ve saat dilimi için yalnızca bir aktif rezervasyon olabilir; çakışma `409`, geçmiş tarih ve masa kapasitesini aşan kişi sayısı `422` döner.
 
+## Ekran Görüntüleri
+
+**Menü ve sepet (müşteri):** ürünler kategorilere göre listelenir, sepet toplamı anında güncellenir.
+
+![Menü sayfası ve dolu sepet](docs/ekran-goruntuleri/01-menu.png)
+
+**Siparişlerim (müşteri):** sayfalı sipariş listesi; yalnız `alindi` durumundaki sipariş iptal edilebilir.
+
+![Siparişlerim sayfası](docs/ekran-goruntuleri/02-siparislerim.png)
+
+**Rezervasyonlar (müşteri):** 5 kişilik aramada yalnız kapasitesi yeten müsait masa listelenir.
+
+![Müsait masa araması ve rezervasyon listesi](docs/ekran-goruntuleri/03-rezervasyon.png)
+
+**Yetki denetimi:** müşteri, personele ait `/mutfak` adresini açtığında yetki mesajı görür.
+
+![Yetkisiz sayfa mesajı](docs/ekran-goruntuleri/04-yetki-mesaji.png)
+
+**Mutfak (personel):** aktif siparişler en eskiden yeniye sıralanır, durumları buradan ilerletilir.
+
+![Mutfak paneli](docs/ekran-goruntuleri/05-mutfak.png)
+
+**Yönetim (personel):** ürün ekleme, fiyat değiştirme ve ürünü tükendi / mevcut yapma.
+
+![Yönetim sayfası](docs/ekran-goruntuleri/06-yonetim.png)
+
 ## API Uç Noktaları
 
 | Yöntem | Yol | Açıklama |
